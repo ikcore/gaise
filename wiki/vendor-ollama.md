@@ -216,7 +216,7 @@ Catalog tests: [`maps_tags_and_show_details`](../gaise-provider-ollama/src/contr
 
 ## Models
 
-Registry entries for `ollama` (audited 2026-11-24). Every entry is a family glob with `status = dynamic_local` (mapped to `Active`); no lifecycle dates exist because Ollama has no retirement calendar for local models (cloud tags have a [model lifecycle page](https://docs.ollama.com/cloud/model-lifecycle) since 2026-11-12, with no retirement scheduled). Which tags actually exist, and their vision/tool/thinking support, comes from the local daemon.
+Registry entries for `ollama` (audited 2026-11-30). Every entry is a family glob with `status = dynamic_local` (mapped to `Active`); no lifecycle dates exist because Ollama has no retirement calendar for local models (cloud tags have a [model lifecycle page](https://docs.ollama.com/cloud/model-lifecycle) since 2026-11-12, with no retirement scheduled). Which tags actually exist, and their vision/tool/thinking support, comes from the local daemon.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|

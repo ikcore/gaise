@@ -49,7 +49,7 @@ It is enabled by the `xai` feature of [`gaise-client`](../gaise-client/Cargo.tom
 | Audio content | — | Rejected: Chat Completions has no audio input. Use a voice model through `live_connect`. |
 | `Reasoning` / `RedactedReasoning` content | — | Dropped, because Chat Completions has no field for replaying reasoning. |
 
-GAISe never sends `presence_penalty`, `frequency_penalty`, or `stop`. xAI returns an error for those on reasoning models.
+GAISe never sends `presence_penalty`, `frequency_penalty`, `stop`, or `n`. On Chat Completions, current Grok text models return 400 for `presence_penalty` and `frequency_penalty`, reasoning models for `stop`, and current text models for `n` greater than 1 (reasoning guide and custom moderation page, 2026-11-30).
 
 ### Model-family rules
 
@@ -59,7 +59,7 @@ The rules come from [`xai_chat_rules`](../gaise-provider-xai/src/xai_client.rs) 
 |---|---|---|
 | `grok-4.7`, `grok-4.6`, and later `grok-4.N` | `low`, `medium`, `high`, `xhigh`. Reasoning cannot be disabled, so `none` and `minimal` become `low`, and `max`/`ultra` become `xhigh`. | `high` |
 | `grok-4.5` (also `grok-build-latest`) | `low`, `medium`, `high`. xAI treats `xhigh` as `high` on 4.5, so GAISe clamps it the same way. | `high` |
-| `grok-4.3` | `none`, `low`, `medium`, `high`, `xhigh` | `low` |
+| `grok-4.3` | `none`, `low`, `medium`, `high`, `xhigh` (model page and catalog; since 2026-11-30 the reasoning guide lists only `none`, `low`, `medium`, unverified live) | `low` |
 | `grok-4.20-*-reasoning`, `grok-build-0.1` / `grok-code-fast*` | Never sent; no values are documented. | — |
 | `grok-4.20-*-non-reasoning`, retired slugs (`grok-4-*-fast-*`, `grok-4-0709`, `grok-3*`) | Never sent. Retired slugs redirect upstream to grok-4.3 at a fixed effort. | — |
 | `*multi-agent*`, `grok-imagine-*`, `grok-voice*` | The adapter fails fast before any HTTP call: multi-agent needs the Responses API, and the others have their own endpoints. | — |
@@ -248,8 +248,8 @@ Ephemeral client secrets (`POST /v1/realtime/client_secrets`), Opus/G.711 codecs
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| `grok-4.7` | — | `active` | — | text, image | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh` | native via Chat Completions (instruct, streaming, function tools, images); reasoning_content mapped to reasoning parts | Released September 2026; flagship. Reasoning cannot be disabled (effort default high; none is clamped to low). Knowledge cutoff May 2026. No… |
-| `grok-4.6` | — | `active` | — | text, image | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh` | native via Chat Completions | Released August 2026. Same effort set as grok-4.7 (default high, reasoning cannot be disabled). Served by the global and US regional endpoin… |
+| `grok-4.7` | `grok-4.7-latest` | `active` | — | text, image | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh` | native via Chat Completions (instruct, streaming, function tools, images); reasoning_content mapped to reasoning parts | Released September 2026; flagship. Reasoning cannot be disabled (effort default high; none is clamped to low). Knowledge cutoff May 2026. No… |
+| `grok-4.6` | `grok-4.6-latest` | `active` | — | text, image | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh` | native via Chat Completions | Released August 2026. Same effort set as grok-4.7 (default high, reasoning cannot be disabled). Served by the global and US regional endpoin… |
 | `grok-4.5` | `grok-4.5-latest`, `grok-build-latest` | `active` | — | text, image | text | instruct, instruct_stream | `low`, `medium`, `high` | native via Chat Completions | Released July 2026. The model page lists xhigh, but the reasoning guide says xhigh is available on grok-4.6 and later and is treated as high… |
 | `grok-4.3` | `grok-4.3-latest` | `active` | — | text, image | text | instruct, instruct_stream | `none`, `low`, `medium`, `high`, `xhigh` | native via Chat Completions | Default effort low; none disables reasoning. Redirect target of the slugs retired on 2026-05-15. Batch API supported (20% off). Release date… |
 | `grok-4.20-0309-reasoning` | `grok-4.20`, `grok-4.20-reasoning`, `grok-4.20-reasoning-latest`, `grok-4.20-0309`, `grok-4.20-reasoning-gv2` | `active` | — | text, image | text | instruct, instruct_stream | supported | native via Chat Completions; reasoning_effort is not sent (no values documented) | Released March 2026. The model page lists no reasoning-effort values. logprobs are silently ignored on grok-4.20 and newer. Beta aliases (gr… |
