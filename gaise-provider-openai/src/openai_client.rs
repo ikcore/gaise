@@ -270,10 +270,14 @@ pub fn openai_chat_rules(model: &str) -> OpenAIChatRules {
     // cyber id keeps failing fast. `gpt-6.2-astra-law` (pricing page,
     // 2026-11-17) is listed under `ResponsesOnlyModel` in the Responses
     // reference, so a tool-less request must not go to Chat Completions.
+    // The Healthcare model configurations (`gpt-6.2-astra-healthcare`,
+    // `gpt-6.2-sol-healthcare`, `gpt-6-astra-healthcare`,
+    // `gpt-6.1-sol-healthcare`; changelog 2026-11-24) are Responses-only too.
     if has("-pro") && (starts("gpt-5") || starts("gpt-6") || starts("o1") || starts("o3"))
         || has("cyber")
         || has("daybreak")
         || starts("gpt-6.2-astra-law")
+        || (starts("gpt-6") && has("-healthcare"))
     {
         return OpenAIChatRules {
             chat_supported: false,

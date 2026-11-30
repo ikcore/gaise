@@ -1672,6 +1672,33 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         assert_eq!(live.model, "gpt-live-1.1");
         assert!(live.classified().unwrap().operations.is_empty());
         assert!(registry.find("openai", "gpt-6.2-astra-law").is_none());
+        for id in [
+            "gpt-6.2-astra-healthcare",
+            "gpt-6.2-sol-healthcare",
+            "gpt-6-astra-healthcare",
+            "gpt-6.1-sol-healthcare",
+        ] {
+            let healthcare = registry.find("openai", id).unwrap();
+            assert_eq!(healthcare.model, id);
+            assert_eq!(healthcare.status, "active", "{id}");
+            assert!(
+                healthcare.classified().unwrap().operations.is_empty(),
+                "{id}"
+            );
+        }
+        for id in ["grok-4.7", "grok-4.6"] {
+            let alias = format!("{id}-latest");
+            assert_eq!(registry.find("xai", &alias).unwrap().model, id);
+        }
+        assert_eq!(
+            registry
+                .find("bedrock", "us-gov.openai.gpt-5.6-cyber")
+                .unwrap()
+                .model,
+            "openai.gpt-5.6-cyber"
+        );
+        let turbo = registry.find("elevenlabs", "eleven_v4_turbo").unwrap();
+        assert_eq!(turbo.max_input_characters, Some(100_000));
         for provider in ["gemini", "vertexai"] {
             let neon = registry.find(provider, "gemini-4-neon").unwrap();
             assert_eq!(neon.model, "gemini-4-neon", "{provider}");

@@ -8,6 +8,37 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.12.0] - 2026-11-30
+
+Model audit of every provider. All changes are additive. No model id or alias
+was removed. The only request-shape change is for ids that did not exist
+before: the OpenAI Healthcare configurations now fail fast instead of being
+sent to Chat Completions.
+
+### Added
+- OpenAI Healthcare model configurations `gpt-6.2-astra-healthcare`,
+  `gpt-6.2-sol-healthcare`, `gpt-6-astra-healthcare`, and
+  `gpt-6.1-sol-healthcare` (changelog 2026-11-24). They are served by the
+  Responses API only, so they are catalogued with no GAISe operation.
+- xAI aliases `grok-4.7-latest` and `grok-4.6-latest`, now listed on the
+  model pages.
+
+### Changed
+- The OpenAI instruct client fails fast for `gpt-6*-healthcare` ids, which
+  the Responses reference lists as Responses-only, instead of sending
+  tool-less requests to Chat Completions.
+- ElevenLabs `eleven_v4_turbo` now carries `max_input_characters = 100000`,
+  and the `eleven_v4` notes cite the 2026-11-23 changelog that raised both
+  models from 10,000 to 100,000 characters on every Text to Speech endpoint.
+  The `eleven_v3_conversational` notes now give ~165 ms latency.
+- Bedrock `openai.gpt-5.6-cyber` notes record the AWS GovCloud (US)
+  `us-gov.openai.gpt-5.6-cyber` profile (2026-11-24).
+- Ollama `muse-spark-open` notes record the `/api/show` think values seen on
+  2026-11-30 (false, low, medium, high, xhigh; default xhigh).
+- Provider notes now record the 2026-11-30 audit for every provider,
+  including the xAI documentation conflict over the `grok-4.3` effort values
+  and the optional Bedrock `projectIdentifier` field (not sent).
+
 ## [5.11.0] - 2026-11-25
 
 Gemini Decisions API support. All changes are additive: `decision` on a

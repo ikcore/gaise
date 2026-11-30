@@ -322,6 +322,12 @@ fn responses_only_models_are_identified() {
         // GPT-6.2 Astra for Law is `ResponsesOnlyModel` in the Responses
         // reference (2026-11-21).
         "gpt-6.2-astra-law",
+        // The Healthcare model configurations (changelog 2026-11-24) are
+        // `ResponsesOnlyModel` in the Responses reference.
+        "gpt-6.2-astra-healthcare",
+        "gpt-6.2-sol-healthcare",
+        "gpt-6-astra-healthcare",
+        "gpt-6.1-sol-healthcare",
     ] {
         assert!(!openai_chat_rules(model).chat_supported, "{model}");
     }

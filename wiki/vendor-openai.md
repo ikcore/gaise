@@ -103,7 +103,7 @@ Mapped by [`map_content_parts`](../gaise-provider-openai/src/openai_client.rs#L1
 | Reasoning families | none | No allowlist: `reasoning_effort` is sent whenever configured. The catalog heuristics in [`classify_openai_model_id`](../gaise-provider-openai/src/contracts/catalog.rs#L53) recognize `gpt-`, `chatgpt-`, `o1`/`o3`/`o4`, `codex` as Chat but do not gate request fields |
 | Fixed-sampling models | none | `temperature`/`top_p` are never suppressed per model |
 
-### Parameter compatibility (audited 2026-11-24)
+### Parameter compatibility (audited 2026-11-30)
 
 [`openai_chat_rules`](../gaise-provider-openai/src/openai_client.rs) drives per-family filtering before a Chat Completions request is serialized; [`tests/parameter_matrix_tests.rs`](../gaise-provider-openai/tests/parameter_matrix_tests.rs) pins every row.
 
@@ -286,7 +286,7 @@ Tests: [`catalog.rs#L167-L283`](../gaise-provider-openai/src/contracts/catalog.r
 
 ## Models
 
-From `model-registry.toml` (audited 2026-11-24). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
+From `model-registry.toml` (audited 2026-11-30). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -295,6 +295,10 @@ From `model-registry.toml` (audited 2026-11-24). Status is the registry string; 
 | `gpt-6.1-terra` | — | `active` | — | text, image | text | instruct, instruct_stream | `none`, `low`, `medium`, `high`, `xhigh`, `max` | chat-compatible features; function tools through the Responses API | Released 2026-10-26 (changelog) as a fast, efficient model for visual reasoning, computer use, and writing. Chat Completions, Responses, and… |
 | `gpt-6.2-astra` | — | `active` | — | text, image | text | instruct, instruct_stream | supported | chat-compatible features; function tools through the Responses API | Released 2026-11-17 (changelog) for demanding reasoning and coding tasks. Chat Completions, Responses, and Batch; tool calling requires the… |
 | `gpt-6.2-sol` | — | `active` | — | text, image | text | instruct, instruct_stream | supported | chat-compatible features; function tools through the Responses API | Released 2026-11-17 (changelog) for everyday coding and agent workflows. Same contract as gpt-6.2-astra: Chat Completions, Responses, and Ba… |
+| `gpt-6.2-astra-healthcare` | — | `active` | — | text | text | — | — | not reachable: the Responses reference lists it as Responses-only, so the instruct client fails fast instead of sending it to Chat Completions | Healthcare model configuration released 2026-11-24 (changelog: Responses API only), pairing GPT-6.2 Astra with a harness tailored to clinica… |
+| `gpt-6.2-sol-healthcare` | — | `active` | — | text | text | — | — | not reachable: the Responses reference lists it as Responses-only, so the instruct client fails fast instead of sending it to Chat Completions | Healthcare model configuration released 2026-11-24 (changelog: Responses API only), pairing GPT-6.2 Sol with a harness tailored to clinical… |
+| `gpt-6-astra-healthcare` | — | `active` | — | text | text | — | — | not reachable: the Responses reference lists it as Responses-only, so the instruct client fails fast instead of sending it to Chat Completions | Healthcare model configuration released 2026-11-24 (changelog: Responses API only), pairing GPT-6 Astra with a harness tailored to clinical… |
+| `gpt-6.1-sol-healthcare` | — | `active` | — | text | text | — | — | not reachable: the Responses reference lists it as Responses-only, so the instruct client fails fast instead of sending it to Chat Completions | Healthcare model configuration released 2026-11-24 (changelog: Responses API only), pairing GPT-6.1 Sol with a harness tailored to clinical… |
 | `gpt-6-sol` | — | `active` | — | text, image | text | instruct, instruct_stream | `none`, `low`, `medium`, `high`, `xhigh`, `max` | chat-compatible features | Released 2026-09-22; superseded by gpt-6.1-sol on 2026-09-29 but not deprecated. Follows the GPT-5.6 Chat Completions rules, not the GPT-6 A… |
 | `gpt-6-luna` | — | `active` | — | text, image | text | decision, instruct, instruct_stream | `none`, `low`, `medium`, `high`, `xhigh`, `max` | chat-compatible features; typed decisions through the Decisions API | Released 2026-09-22. Same Chat Completions rules as gpt-6-sol: function calling only with reasoning_effort='none' (applied automatically), s… |
 | `gpt-5.6` | `gpt-5.6-sol` | `active` | — | text, image | text | instruct, instruct_stream | `none`, `low`, `medium`, `high`, `xhigh`, `max` | chat-compatible features | OpenAI documents gpt-5.6-sol as the snapshot ID and gpt-5.6 as the alias that routes to it. On Chat Completions, function tools require reas… |
@@ -365,7 +369,7 @@ The registry is advisory: any `openai::<id>` string is routed as-is, so new snap
 
 ## Limitations and explicit fallbacks
 
-- Chat Completions, plus Responses for GPT-6 Astra / GPT-6.1 Sol tool conversations only. `gpt-5.5-pro`, `gpt-5.6-cyber`, `gpt-6-cyber` (Chat Completions is listed, but Daybreak Red requests need `access_programs`, which GAISe does not send), Daybreak, `gpt-6.2-astra-law` (listed as Responses-only in the Responses reference), `gpt-image-*`, `gpt-live-1` and `gpt-live-1.1` (Live API), and the other Responses-only features (hosted tools, server-side state, pro mode, image generation) are unreachable through `instruct`.
+- Chat Completions, plus Responses for GPT-6 Astra / GPT-6.1 Sol tool conversations only. `gpt-5.5-pro`, `gpt-5.6-cyber`, `gpt-6-cyber` (Chat Completions is listed, but Daybreak Red requests need `access_programs`, which GAISe does not send), Daybreak, `gpt-6.2-astra-law` and the Healthcare model configurations (`gpt-6.2-astra-healthcare`, `gpt-6.2-sol-healthcare`, `gpt-6-astra-healthcare`, `gpt-6.1-sol-healthcare`; all listed as Responses-only in the Responses reference), `gpt-image-*`, `gpt-live-1` and `gpt-live-1.1` (Live API), and the other Responses-only features (hosted tools, server-side state, pro mode, image generation) are unreachable through `instruct`.
 - The Responses path has not been exercised against the live API in CI; `live_tool_round_trip` in `responses_tests.rs` is an opt-in (`--ignored`) check that needs `OPENAI_API_KEY`. Assistant message `phase` is not preserved across turns, and audio input is replaced by a marker text there.
 - Binary `File` input becomes the marker text `[Unsupported binary document for OpenAI Chat Completions; use the Responses API input_file feature: <name>]`; UTF-8 files become `<attached_document>` tagged text.
 - `Reasoning` input is replayed as `<reasoning_summary>` text without its signature; `RedactedReasoning` becomes a placeholder string.
