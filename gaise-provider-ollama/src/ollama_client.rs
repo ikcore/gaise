@@ -237,6 +237,9 @@ pub fn ollama_embed_request(
 /// - GLM 5.3 and GLM 5.3 Flash (cloud tags, 2026-08-28) document
 ///   `reasoning_effort` `low` / `high` / `max` (default `max`); Flash's
 ///   reasoning is always on, so a boolean loses the effort.
+/// - GLM 5.4 (cloud tag, 2026-12-01): `/api/show` on ollama.com reports
+///   `low`, `high`, `max` (default `max`) and no `false`; thinking is
+///   always on.
 /// - Granite 4.2 (2026-08) documents `reasoning_effort` `low` / `high`
 ///   (default `high`) and `"think": "high"` over REST.
 /// - Inkling 2 Small (cloud tag, 2026-11-12): `/api/show` on ollama.com
@@ -245,7 +248,7 @@ pub fn ollama_think_levels(model: &str) -> Option<&'static [&'static str]> {
     let m = model.to_ascii_lowercase();
     if m.contains("gpt-oss") {
         Some(&["low", "medium", "high"])
-    } else if m.starts_with("glm-5.3") {
+    } else if m.starts_with("glm-5.3") || m.starts_with("glm-5.4") {
         Some(&["low", "high", "max"])
     } else if m.starts_with("granite4.2") {
         Some(&["low", "high"])

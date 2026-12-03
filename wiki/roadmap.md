@@ -73,5 +73,5 @@ These were left out of 5.5 to keep it additive:
 
 ## 4. Housekeeping
 
-- Add xAI as its own research group in the `model-release` skill and `.claude/agents/model-audit.md` (docs: `https://docs.x.ai/llms.txt`, model pages under `docs.x.ai/developers/models/`, release notes, migration guides).
+- Add xAI as its own research group in the `model-release` skill and `.claude/agents/model-audit.md` (docs: `https://docs.grok.com/llms.txt`, model pages under `docs.grok.com/developers/models/`, release notes, migration guides).
 - Mirror 5.0 and 5.5 into the .NET port (`../gaise.net`), which is at 4.2.0.

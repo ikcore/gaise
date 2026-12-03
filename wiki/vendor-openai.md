@@ -103,7 +103,7 @@ Mapped by [`map_content_parts`](../gaise-provider-openai/src/openai_client.rs#L1
 | Reasoning families | none | No allowlist: `reasoning_effort` is sent whenever configured. The catalog heuristics in [`classify_openai_model_id`](../gaise-provider-openai/src/contracts/catalog.rs#L53) recognize `gpt-`, `chatgpt-`, `o1`/`o3`/`o4`, `codex` as Chat but do not gate request fields |
 | Fixed-sampling models | none | `temperature`/`top_p` are never suppressed per model |
 
-### Parameter compatibility (audited 2026-11-30)
+### Parameter compatibility (audited 2026-12-03)
 
 [`openai_chat_rules`](../gaise-provider-openai/src/openai_client.rs) drives per-family filtering before a Chat Completions request is serialized; [`tests/parameter_matrix_tests.rs`](../gaise-provider-openai/tests/parameter_matrix_tests.rs) pins every row.
 
@@ -238,7 +238,7 @@ Usage ([`map_transcription_usage`](../gaise-provider-openai/src/media.rs)):
 - **`provider_options`.** Top-level keys are merged into the JSON body, and `null` removes a key. Use this for `background`, `output_compression`, `moderation`, `input_fidelity`, `safety_identifier`, and similar fields.
 - **Response.** GPT image models always return `b64_json`, which is decoded into `GaiseGeneratedMedia.data`. `url` and `revised_prompt` are kept when a model returns them. `mime_type` comes from the response `output_format`, falling back to the requested format and then `png`.
 - **Usage** ([`map_image_usage`](../gaise-provider-openai/src/media.rs)): `input` = `input_tokens`, `text_tokens`, `image_tokens`; `output` = `output_tokens`, `image_tokens`, `text_tokens`; `total` = `total_tokens`.
-- **Models.** `gpt-image-2` (+ `-2026-04-21`), `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare` (+ `-2026-09-08` snapshots), and `chatgpt-image-latest`. `gpt-image-1` shuts down on 2026-10-23. `gpt-image-1-mini` and `gpt-image-1.5` shut down on 2026-12-01; the replacement for both is `gpt-image-2.5-sunburst` or `gpt-image-2.5-flare`. Streaming (`partial_images`) is not mapped.
+- **Models.** `gpt-image-2` (+ `-2026-04-21`), and `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare` (+ `-2026-09-08` snapshots). `gpt-image-1` was shut down on 2026-10-23, and `gpt-image-1-mini`, `gpt-image-1.5`, and `chatgpt-image-latest` on 2026-12-01; OpenAI names `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` as the replacement. Streaming (`partial_images`) is not mapped.
 
 **Video.** OpenAI has had no video API since the Videos API (Sora) shut down on 2026-09-24, so `start_video` / `get_video` keep the default "not supported" error.
 
@@ -286,7 +286,7 @@ Tests: [`catalog.rs#L167-L283`](../gaise-provider-openai/src/contracts/catalog.r
 
 ## Models
 
-From `model-registry.toml` (audited 2026-11-30). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
+From `model-registry.toml` (audited 2026-12-03). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -320,7 +320,7 @@ From `model-registry.toml` (audited 2026-11-30). Status is the registry string; 
 | `text-embedding-ada-002` | — | `active` | — | text | embedding | embeddings | — | native | Previous generation; fixed 1536 dimensions, no retirement date published. |
 | `gpt-realtime-2.1` | — | `active` | — | text, image, audio | text, audio | live | `minimal`, `low`, `medium`, `high`, `xhigh` | realtime transport | The Realtime session reference enumerates reasoning.effort as minimal, low, medium, high, xhigh (2026-09-04); 'none' and 'max' are not accep… |
 | `gpt-realtime-2.1-mini` | — | `active` | — | text, image, audio | text, audio | live | `minimal`, `low`, `medium`, `high`, `xhigh` | realtime transport | — |
-| `gpt-realtime-2` | — | `active` | — | text, image, audio | text, audio | live | `minimal`, `low`, `medium`, `high`, `xhigh` | realtime transport | — |
+| `gpt-realtime-2` | — | `deprecated` | shutdown 2027-06-01 | text, image, audio | text, audio | live | `minimal`, `low`, `medium`, `high`, `xhigh` | realtime transport | Deprecated 2026-12-01 (deprecations page; no changelog entry); shuts down 2027-06-01, replacement gpt-realtime-2.1. Replacement `gpt-realtime-2.1`. |
 | `gpt-realtime-1.5` | — | `active` | — | text, image, audio | text, audio | live | — | realtime transport | No reasoning controls. |
 | `gpt-realtime-translate` | — | `active` | — | audio | audio | — | — | not supported: the /v1/realtime/translations endpoint uses its own session and event vocabulary | Streaming speech-to-speech translation (audio in; audio and transcript out), billed per minute. The target language is set through session.a… |
 | `gpt-audio-1.5` | — | `active` | — | text, audio | text, audio | instruct, instruct_stream | — | Chat audio input is native; audio output is not mapped by the current instruct client | Chat Completions supported; Responses not supported. |
@@ -329,7 +329,7 @@ From `model-registry.toml` (audited 2026-11-30). Status is the registry string; 
 | `gpt-image-2.5-flare` | — | `active` | — | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given (up to 16, optional mask) | Released 2026-09-08 (default snapshot gpt-image-2.5-flare-2026-09-08); the fast everyday GPT Image 2.5 model. Images API generations and edi… |
 | `gpt-image-2.6-sunburst` | — | `active` | — | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given; complexity, SVG and GIF output, and markup edits are not mapped | Released 2026-11-04 (default snapshot gpt-image-2.6-sunburst; no dated snapshot). Images API generations and edits only; Chat Completions, R… |
 | `gpt-image-2.6-flare` | — | `active` | — | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given; complexity, SVG and GIF output, and markup edits are not mapped | Released 2026-11-04 (default snapshot gpt-image-2.6-flare; no dated snapshot); the fast GPT Image 2.6 model. Images API generations and edit… |
-| `gpt-live-1` | — | `active` | — | text, audio | text, audio | — | — | not supported: the Live API (wss://api.openai.com/v1/live/sessions) has its own session.start / session.input_audio.append / delegation event vocabulary; Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Full-duplex voice model, generally available 2026-09-10. Delegates reasoning and tools to a backend Responses model (session.delegation.type… |
+| `gpt-live-1` | — | `deprecated` | shutdown 2027-06-01 | text, audio | text, audio | — | — | not supported: the Live API (wss://api.openai.com/v1/live/sessions) has its own session.start / session.input_audio.append / delegation event vocabulary; Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Full-duplex voice model, generally available 2026-09-10. Delegates reasoning and tools to a backend Responses model (session.delegation.type… |
 | `gpt-live-1.1` | — | `active` | — | text, audio | text, audio | — | — | not supported: Live API only (wss://api.openai.com/v1/live/sessions); Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Released 2026-11-19 (default snapshot gpt-live-1.1); improves pronunciation, accent consistency, and multilingual transcription over gpt-liv… |
 | `gpt-5.6-cyber` | — | `limited_availability` | — | text, image | text | — | supported | not reachable: Responses API only, Daybreak program approval required | Daybreak Red model (2026-08-12). 400K context (not the 1.05M of the GPT-5.6 family); 272K max input. The instruct client fails fast. |
 | `gpt-6-cyber` | — | `limited_availability` | — | text, image | text | — | supported | not reachable: Daybreak Red access plus model approval required, and requests carry access_programs.cyber, which GAISe does not send; the instruct client fails fast | Released 2026-11-05 for vulnerability investigation, reproduction in authorized test environments, and fix verification. Chat Completions an… |
@@ -345,12 +345,12 @@ From `model-registry.toml` (audited 2026-11-30). Status is the registry string; 
 | `gpt-5.1-chat-latest` | — | `retired` | shutdown 2026-07-23 | unknown | unknown | — | — | — | Replacement `gpt-5.6-sol`. |
 | `gpt-5.2-chat-latest` | — | `retired` | shutdown 2026-08-10 | unknown | unknown | — | — | — | Replacement `gpt-5.6-sol`. |
 | `gpt-5.3-chat-latest` | — | `retired` | shutdown 2026-08-10 | unknown | unknown | — | — | — | Replacement `gpt-5.6-sol`. |
-| `gpt-5-2025-08-07` | `gpt-5` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | The deprecations page lists the dated snapshot; the gpt-5 alias resolves to it and has no other snapshot. Replacement `gpt-6.1-sol`. |
+| `gpt-5-2025-08-07` | `gpt-5` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | The deprecations page lists the dated snapshot; the gpt-5 alias resolves to it and has no other snapshot. Replacement `gpt-6.2-sol`. |
 | `gpt-5-mini-2025-08-07` | `gpt-5-mini` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Replacement `gpt-6.1-terra`. |
 | `gpt-5-nano-2025-08-07` | `gpt-5-nano` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Replacement `gpt-6-luna`. |
-| `gpt-5-pro-2025-10-06` | `gpt-5-pro` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Responses and Batch only; reasoning.effort high only. Replacement `gpt-6.1-sol (reasoning.mode: pro)`. |
-| `o3-2025-04-16` | `o3` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Replacement `gpt-6.1-sol`. |
-| `o3-pro-2025-06-10` | `o3-pro` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Responses and Batch only. Replacement `gpt-6.1-sol (reasoning.mode: pro)`. |
+| `gpt-5-pro-2025-10-06` | `gpt-5-pro` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Responses and Batch only; reasoning.effort high only. Replacement `gpt-6.2-sol (reasoning.mode: pro)`. |
+| `o3-2025-04-16` | `o3` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Replacement `gpt-6.2-sol`. |
+| `o3-pro-2025-06-10` | `o3-pro` | `deprecated` | shutdown 2026-12-11 | unknown | unknown | — | — | — | Responses and Batch only. Replacement `gpt-6.2-sol (reasoning.mode: pro)`. |
 | `o4-mini` | `o4-mini-2025-04-16` | `retired` | shutdown 2026-10-23 | unknown | unknown | — | — | — | Replacement `gpt-5.6-terra`. |
 | `o1` | `o1-2024-12-17`, `o1-pro`, `o1-pro-2025-03-19` | `retired` | shutdown 2026-10-23 | unknown | unknown | — | — | — | Announced 2026-04-22. o1-pro is Responses-only and replaced by gpt-5.6-sol with reasoning.mode pro. Replacement `gpt-5.6-sol`. |
 | `o3-mini` | `o3-mini-2025-01-31` | `retired` | shutdown 2026-10-23 | unknown | unknown | — | — | — | Replacement `gpt-5.6-sol`. |
@@ -360,7 +360,7 @@ From `model-registry.toml` (audited 2026-11-30). Status is the registry string; 
 | `gpt-3.5-turbo` | `gpt-3.5-turbo-0125` | `retired` | shutdown 2026-10-23 | unknown | unknown | — | — | — | gpt-3.5-turbo-1106, gpt-3.5-turbo-instruct, babbage-002, and davinci-002 shut down earlier, on 2026-09-28. Replacement `gpt-5.6-terra`. |
 | `gpt-4.1-nano` | `gpt-4.1-nano-2025-04-14` | `retired` | shutdown 2026-10-23 | unknown | unknown | — | — | — | Replacement `gpt-5.6-luna`. |
 | `gpt-image-1` | — | `retired` | shutdown 2026-10-23 | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given (up to 16, optional mask) | Replacement `gpt-image-2.5-sunburst or gpt-image-2.5-flare`. |
-| `gpt-image-1.5` | `gpt-image-1-mini`, `chatgpt-image-latest`, `gpt-image-1.5-2025-12-16` | `deprecated` | shutdown 2026-12-01 | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given (up to 16, optional mask) | Replacement `gpt-image-2.6-sunburst or gpt-image-2.6-flare`. |
+| `gpt-image-1.5` | `gpt-image-1-mini`, `chatgpt-image-latest`, `gpt-image-1.5-2025-12-16` | `retired` | shutdown 2026-12-01 | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given (up to 16, optional mask) | Shut down 2026-12-01: the gpt-image-1.5, gpt-image-1-mini, and chatgpt-image-latest pages read Status: Shut down, and the rows moved to Past… |
 | `gpt-realtime` | `gpt-4o-realtime`, `gpt-realtime-mini`, `gpt-4o-mini-realtime` | `deprecated` | shutdown 2027-01-20 | unknown | unknown | — | — | — | Announced 2026-07-20. Context 32K for gpt-realtime, gpt-realtime-mini, and gpt-4o-realtime. The gpt-4o-*-realtime-preview family and the Ope… |
 | `gpt-audio` | `gpt-4o-audio`, `gpt-audio-mini`, `gpt-4o-mini-audio` | `deprecated` | shutdown 2027-01-20 | unknown | unknown | — | — | — | Replacement `gpt-audio-1.5`. |
 | `whisper-1` | `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize` | `deprecated` | shutdown 2027-02-26 | text, audio | text | transcription | — | transcribe: POST /v1/audio/transcriptions (whisper-1 verbose_json with word/segment timestamps; gpt-4o-transcribe-diarize diarized_json with chunking_strategy auto; gpt-4o(-mini)-transcribe json only) | Deprecation announced 2026-08-26 for the whole legacy transcription family. Replacement `gpt-transcribe or gpt-live-transcribe`. |

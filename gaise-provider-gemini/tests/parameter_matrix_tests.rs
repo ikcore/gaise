@@ -508,6 +508,52 @@ fn gemini_4_hydrogen_accepts_xhigh_and_other_gemini_4_ids_stop_at_high() {
 }
 
 #[test]
+fn gemini_4_live_keeps_minimal_unlike_other_gemini_4_ids() {
+    // Gemini 4 Live (GA 2026-12-02, Live API only; audited 2026-12-03):
+    // "Omit or set MINIMAL for fast default responses; set LOW, MEDIUM, or
+    // HIGH for background reasoning ... thinkingBudget and XHIGH are not
+    // supported." Before 5.13.0 the id fell into the Gemini 4 rule, which
+    // clamped none / minimal to LOW and so forced background reasoning.
+    use gaise_provider_gemini::gemini_client::{normalize_thinking_level, thinking_levels_for};
+    for model in ["gemini-4-live", "models/gemini-4-live"] {
+        assert_eq!(
+            thinking_levels_for(model),
+            ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+            "{model}"
+        );
+    }
+    for (effort, level) in [
+        ("none", "MINIMAL"),
+        ("minimal", "MINIMAL"),
+        ("low", "LOW"),
+        ("medium", "MEDIUM"),
+        ("high", "HIGH"),
+        ("xhigh", "HIGH"),
+        ("max", "HIGH"),
+    ] {
+        assert_eq!(
+            normalize_thinking_level("gemini-4-live", effort).as_deref(),
+            Some(level),
+            "{effort}"
+        );
+    }
+    // The translate model does not support thinking and is not driven by the
+    // live transport; it keeps the default Gemini 4 set, as do the other
+    // Gemini 4 ids.
+    for model in [
+        "gemini-4-live-translate",
+        "gemini-4-carbon",
+        "gemini-4-argon",
+    ] {
+        assert_eq!(
+            thinking_levels_for(model),
+            ["LOW", "MEDIUM", "HIGH"],
+            "{model}"
+        );
+    }
+}
+
+#[test]
 fn gemini_4_neon_accepts_xhigh_like_hydrogen() {
     // Gemini 4 Neon (GA 2026-11-18 on the Gemini API and Vertex AI; audited
     // 2026-11-21) accepts thinkingLevel LOW, MEDIUM, HIGH, XHIGH (default

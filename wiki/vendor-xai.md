@@ -294,11 +294,11 @@ None of these has run against the live xAI API.
 
 ## Sources
 
-- Models: <https://docs.x.ai/developers/models>
-- Chat Completions: <https://docs.x.ai/developers/rest-api-reference/inference/chat-completions>
-- Reasoning: <https://docs.x.ai/developers/model-capabilities/text/reasoning>
-- Voice (realtime, TTS, STT): <https://docs.x.ai/developers/rest-api-reference/inference/voice>, <https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech>, and <https://docs.x.ai/developers/model-capabilities/audio/speech-to-text>
-- Images: <https://docs.x.ai/developers/rest-api-reference/inference/images> and <https://docs.x.ai/developers/model-capabilities/images/generation>
-- Videos: <https://docs.x.ai/developers/rest-api-reference/inference/videos> and <https://docs.x.ai/developers/model-capabilities/video/generation>
-- Release notes: <https://docs.x.ai/developers/release-notes>
-- May 15 retirement: <https://docs.x.ai/developers/migration/may-15-retirement>
+- Models: <https://docs.grok.com/developers/models>
+- Chat Completions: <https://docs.grok.com/developers/rest-api-reference/inference/chat-completions>
+- Reasoning: <https://docs.grok.com/developers/model-capabilities/text/reasoning>
+- Voice (realtime, TTS, STT): <https://docs.grok.com/developers/rest-api-reference/inference/voice>, <https://docs.grok.com/developers/model-capabilities/audio/speech-to-speech>, and <https://docs.grok.com/developers/model-capabilities/audio/speech-to-text>
+- Images: <https://docs.grok.com/developers/rest-api-reference/inference/images> and <https://docs.grok.com/developers/model-capabilities/images/generation>
+- Videos: <https://docs.grok.com/developers/rest-api-reference/inference/videos> and <https://docs.grok.com/developers/model-capabilities/video/generation>
+- Release notes: <https://docs.grok.com/developers/release-notes>
+- May 15 retirement: <https://docs.grok.com/developers/migration/may-15-retirement>

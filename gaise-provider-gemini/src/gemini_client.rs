@@ -156,6 +156,20 @@ fn gemini_4_accepts_xhigh(model: &str) -> bool {
     m.starts_with("gemini-4-hydrogen") || m.starts_with("gemini-4-neon")
 }
 
+/// Gemini 4 Live (GA 2026-12-02, Live API only) is the one Gemini 4 model
+/// that accepts MINIMAL: the Live capabilities page says "Omit or set
+/// `MINIMAL` for fast default responses; set `LOW`, `MEDIUM`, or `HIGH` for
+/// background reasoning", and rejects `thinkingBudget` and XHIGH. Clamping
+/// `none` to LOW (the other Gemini 4 models' floor) would switch the session
+/// into background-reasoning mode, where BLOCKING tools return an error.
+/// `gemini-4-live-translate` does not support thinking and keeps the default
+/// Gemini 4 set.
+fn is_gemini_4_live(model: &str) -> bool {
+    let m = model.to_ascii_lowercase();
+    let m = m.strip_prefix("models/").unwrap_or(&m);
+    m.starts_with("gemini-4-live") && !m.starts_with("gemini-4-live-translate")
+}
+
 /// Gemini 3.7 Flash (2026-08-13) and 3.8 Flash (2026-09-02) both reject
 /// `MINIMAL`; treat every `gemini-3.<minor>` with minor >= 7 the same way so a
 /// 3.9 release clamps to `LOW` (harmless) instead of sending a level that
@@ -183,6 +197,8 @@ pub fn thinking_levels_for(model: &str) -> &'static [&'static str] {
         LEVELS_IMAGE
     } else if gemini_4_accepts_xhigh(&m) {
         LEVELS_WITH_XHIGH
+    } else if is_gemini_4_live(&m) {
+        LEVELS_ALL
     } else if gemini_3_minor_without_minimal(&m)
         || gemini_major_version(&m).is_some_and(|major| major >= 4)
         || m.contains("gemini-3.1-pro")

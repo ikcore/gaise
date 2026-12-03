@@ -778,6 +778,21 @@ mod tests {
         // 3.1 Flash Live keeps MINIMAL.
         let json = live_setup_json("gemini-3.1-flash-live-preview", Some("minimal"), None);
         assert!(json.contains("\"thinkingLevel\":\"MINIMAL\""), "{json}");
+        // 4 Live (GA 2026-12-02): MINIMAL is the fast default mode; LOW and
+        // above switch to background reasoning; XHIGH is not supported.
+        assert!(!live_model_rejects_thinking_config("gemini-4-live"));
+        for (effort, tokens) in [
+            (Some("none"), None),
+            (Some("minimal"), None),
+            (None, Some(0)),
+        ] {
+            let json = live_setup_json("gemini-4-live", effort, tokens);
+            assert!(json.contains("\"thinkingLevel\":\"MINIMAL\""), "{json}");
+        }
+        let json = live_setup_json("gemini-4-live", Some("medium"), None);
+        assert!(json.contains("\"thinkingLevel\":\"MEDIUM\""), "{json}");
+        let json = live_setup_json("gemini-4-live", Some("xhigh"), None);
+        assert!(json.contains("\"thinkingLevel\":\"HIGH\""), "{json}");
     }
 
     #[test]

@@ -1348,13 +1348,62 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         assert_eq!(status("openai", "gpt-image-2.5-sunburst"), "active");
         assert_eq!(status("openai", "gpt-4o-mini-tts"), "deprecated");
         assert_eq!(status("openai", "gpt-daybreak-blue-latest"), "deprecated");
+        // Audit 2026-12-03: GPT Image 1.x shut down on 2026-12-01; gpt-realtime-2
+        // and gpt-live-1 deprecated on 2026-12-01 (shutdown 2027-06-01); Claude
+        // Sonnet 4.5 retired on the Claude API on 2026-11-30.
+        for id in ["gpt-image-1.5", "gpt-image-1-mini", "chatgpt-image-latest"] {
+            assert_eq!(status("openai", id), "retired", "{id}");
+        }
+        assert_eq!(status("openai", "gpt-realtime-2"), "deprecated");
+        assert_eq!(status("openai", "gpt-realtime-2.1"), "active");
+        assert_eq!(status("openai", "gpt-live-1"), "deprecated");
+        assert_eq!(status("openai", "gpt-live-1.1"), "active");
+        assert_eq!(status("anthropic", "claude-sonnet-4-5"), "retired");
+        assert_eq!(status("anthropic", "claude-sonnet-4-5-20250929"), "retired");
+        // Gemini API: Gemini 4 Live and Live Translate (GA 2026-12-02); Gemini 4
+        // Argon deprecated on 2026-12-01 (routes to Carbon from 2026-12-15) on
+        // the Gemini API only.
+        assert_eq!(find("gemini", "gemini-4-live"), "gemini-4-live");
+        assert_eq!(
+            find("gemini", "gemini-4-live-translate"),
+            "gemini-4-live-translate"
+        );
+        assert!(registry.find("vertexai", "gemini-4-live").is_none());
+        assert_eq!(status("gemini", "gemini-4-argon"), "deprecated");
+        assert_eq!(status("vertexai", "gemini-4-argon"), "active");
+        assert_eq!(
+            registry
+                .find("gemini", "gemini-4-argon")
+                .unwrap()
+                .replacement
+                .as_deref(),
+            Some("gemini-4-carbon")
+        );
+        // Bedrock launches of 2026-12-01.
+        for (id, row) in [
+            ("us.amazon.ergo-1.0", "amazon.ergo-1.0"),
+            ("global.amazon.ergo-1.0", "amazon.ergo-1.0"),
+            ("us.openai.gpt-6-cyber", "openai.gpt-6-cyber"),
+            (
+                "global.openai.gpt-daybreak-blue-6-sol",
+                "openai.gpt-daybreak-blue-6-sol",
+            ),
+            (
+                "us.openai.gpt-daybreak-blue-6-luna",
+                "openai.gpt-daybreak-blue-6-luna",
+            ),
+            ("us.openai.gpt-5.6-cyber", "openai.gpt-5.6-cyber"),
+            ("us.openai.gpt-6-luna", "openai.gpt-6-luna"),
+        ] {
+            assert_eq!(find("bedrock", id), row, "{id}");
+        }
         assert_eq!(
             registry
                 .find("openai", "gpt-5")
                 .unwrap()
                 .replacement
                 .as_deref(),
-            Some("gpt-6.1-sol")
+            Some("gpt-6.2-sol")
         );
         assert_eq!(find("elevenlabs", "scribe_v3"), "scribe_v3");
         assert_eq!(find("elevenlabs", "scribe_v3_live"), "scribe_v3_live");
@@ -1526,6 +1575,9 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         );
         assert_eq!(find("ollama", "glm-5.3-flash:cloud"), "glm-5.3-flash:*");
         assert_eq!(find("ollama", "glm-5.3:cloud"), "glm-5.3:*");
+        assert_eq!(find("ollama", "glm-5.4:cloud"), "glm-5.4:*");
+        assert_eq!(find("ollama", "flint-1.1:40b-a2b"), "flint-1.1:*");
+        assert_eq!(find("ollama", "flint:40b"), "flint:*");
         assert_eq!(
             find("ollama", "laguna-xs-2.1:q8_0"),
             "laguna-xs-2.1:*",
