@@ -740,6 +740,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.13.0]: https://github.com/ikcore/gaise/pull/34
 [5.12.0]: https://github.com/ikcore/gaise/pull/32
 [5.11.0]: https://github.com/ikcore/gaise/pull/31
 [5.10.0]: https://github.com/ikcore/gaise/pull/29
