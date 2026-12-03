@@ -8,6 +8,65 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.13.0] - 2026-12-03
+
+Model audit of every provider. All changes are additive. No model id or alias
+was removed. Request shapes change only for ids that did not exist before:
+`gemini-4-live` on the Gemini Live transport and `glm-5.4` tags on Ollama.
+
+### Added
+- Gemini API `gemini-4-live` (GA 2026-12-02, Live API only), with thinking
+  levels `minimal`, `low`, `medium`, and `high`. `gemini-4-live-translate`
+  (GA 2026-12-02) is catalogued with no GAISe operation, because the live
+  transport does not expose `translationConfig`.
+- Bedrock `amazon.ergo-1.0` (launched 2026-12-01; `us.` and `global.`
+  inference profiles only) and the OpenAI Daybreak GPT-6 models
+  `openai.gpt-6-cyber`, `openai.gpt-daybreak-blue-6-sol`, and
+  `openai.gpt-daybreak-blue-6-luna` (launched 2026-12-01; Trusted Access for
+  Cyber enrollment required).
+- Ollama families `glm-5.4:*` (cloud only, library date 2026-12-01) and
+  `flint-1.1:*` (library date 2026-12-02).
+
+### Changed
+- The Gemini adapter keeps `MINIMAL` for `gemini-4-live`: `none`, `minimal`,
+  and a zero token budget select the fast mode, and `xhigh` / `max` clamp to
+  `HIGH`. Without the rule the id fell into the Gemini 4 rule, which clamped
+  to `LOW` and so switched the session into background reasoning.
+- The Ollama adapter sends `think` as a level string for `glm-5.4` tags
+  (`low`, `high`, `max`; `medium` clamps to `high`), as it does for GLM 5.3.
+  Without the rule the effort level was lost in a boolean.
+- Anthropic `claude-sonnet-4-5-20250929` (alias `claude-sonnet-4-5`) is
+  retired: Anthropic retired it on the Claude API on 2026-11-30. The Bedrock
+  row is unchanged (AWS lifecycle).
+- OpenAI `gpt-image-1.5` (aliases `gpt-image-1-mini`, `chatgpt-image-latest`,
+  `gpt-image-1.5-2025-12-16`) is retired: OpenAI shut the GPT Image 1.x
+  models down on 2026-12-01.
+- Replacements follow the vendors' current pages: `gpt-6.2-sol` for OpenAI
+  `gpt-5`, `gpt-5-pro`, `o3`, `o3-pro`, and `gpt-5.1`; `gemini-4-live` (and
+  `gemini-4-live-translate`) for the older Gemini API Live models;
+  `gemini-3.8-live` for Vertex AI `gemini-live-2.5-flash-native-audio`;
+  `claude-sonnet-5-5` for the retired `claude-sonnet-4-20250514`.
+- Anthropic `claude-haiku-5-5` gains the `files` capability (the PDF support
+  page lists it).
+- Vertex AI `gemini-nano-banana-2.1` and `gemini-3.8-flash-cyber` carry the
+  thinking levels from the Vertex thinking page as reasoning values.
+- The Gemini API `gemini-2.5-pro` and `gemini-2.5-flash` notes record that
+  routing to `gemini-3.8-flash` and `gemini-3.5-flash-lite` is in effect
+  since 2026-12-01. The adapter still sends `thinkingBudget` and sampling for
+  those ids; how the routed endpoints treat them is not documented.
+- ElevenLabs `eleven_flash_v2_5` notes give ~100 ms latency (latency page).
+- Bedrock notes for the Claude 5 models and GPT-5.6 Sol and Terra now say
+  structured outputs are supported, as the model cards do.
+- xAI documentation links point to `docs.grok.com`; `docs.x.ai` redirects
+  there. The API host is still `api.x.ai`.
+- Provider notes now record the 2026-12-03 audit for every provider.
+
+### Deprecated
+- OpenAI `gpt-realtime-2` and `gpt-live-1` (deprecated 2026-12-01, shutdown
+  2027-06-01; replacements `gpt-realtime-2.1` and `gpt-live-1.1`).
+- Gemini API `gemini-4-argon` (deprecated 2026-12-01; requests route to
+  `gemini-4-carbon` from 2026-12-15). The Vertex AI row is unchanged.
+
 ## [5.12.0] - 2026-11-30
 
 Model audit of every provider. All changes are additive. No model id or alias
@@ -681,6 +740,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.13.0]: https://github.com/ikcore/gaise/pull/34
 [5.12.0]: https://github.com/ikcore/gaise/pull/32
 [5.11.0]: https://github.com/ikcore/gaise/pull/31
 [5.10.0]: https://github.com/ikcore/gaise/pull/29

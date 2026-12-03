@@ -143,7 +143,7 @@ Worked examples (from [`mapping_tests.rs`](../gaise-provider-anthropic/tests/map
 | `claude-opus-5` | effort `xhigh`, temp/top_p/top_k set | `{"type":"adaptive"}` | `{"effort":"xhigh"}` | none |
 | `claude-sonnet-4-5-20250929` | temp 0.4, top_p 0.8 | none | none | `temperature: 0.4` |
 
-### Parameter compatibility (audited 2026-11-30)
+### Parameter compatibility (audited 2026-12-03)
 
 [`claude_family_rules`](../gaise-provider-anthropic/src/anthropic_client.rs), [`normalize_effort`](../gaise-provider-anthropic/src/anthropic_client.rs), and [`resolve_output_budget`](../gaise-provider-anthropic/src/anthropic_client.rs) enforce the table below; [`tests/parameter_matrix_tests.rs`](../gaise-provider-anthropic/tests/parameter_matrix_tests.rs) pins it.
 
@@ -255,7 +255,7 @@ There are no heuristics from the model name and no opt-in detail calls (`include
 
 ## Models
 
-From `gaise-core/model-registry.toml` (audited 2026-11-30), entries with `provider = "anthropic"`. The registry is advisory; arbitrary IDs are accepted. Dates are the direct Claude API lifecycle — Bedrock-hosted Claude is tracked separately.
+From `gaise-core/model-registry.toml` (audited 2026-12-03), entries with `provider = "anthropic"`. The registry is advisory; arbitrary IDs are accepted. Dates are the direct Claude API lifecycle — Bedrock-hosted Claude is tracked separately.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -274,12 +274,12 @@ From `gaise-core/model-registry.toml` (audited 2026-11-30), entries with `provid
 | `claude-sonnet-5-5` | — | `active` | not before 2027-09-28 | text, image, file | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh`, `max` | native | Released 2026-09-28. Adaptive thinking on by default, default effort high; thinking.type disabled and budget_tokens return 400 (the adapter… |
 | `claude-sonnet-5` | — | `legacy` | not before 2027-06-30 | text, image, file | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh`, `max` | native | Listed under Legacy models since the 2026-09-28 Sonnet 5.5 release (still served). Adaptive thinking on by default (omitting thinking runs a… |
 | `claude-sonnet-4-6` | — | `legacy` | not before 2027-02-17 | text, image, file | text | instruct, instruct_stream | `low`, `medium`, `high`, `max` | native | Labelled Legacy since 2026-09-01 (migrate to claude-sonnet-5). Adaptive thinking recommended; enabled + budget_tokens deprecated but accepte… |
-| `claude-sonnet-4-5-20250929` | `claude-sonnet-4-5` | `deprecated` | shutdown 2026-11-30, not before 2026-09-29 | text, image, file | text | instruct, instruct_stream | manual budget | native | Labelled Legacy since 2026-09-01; deprecated 2026-09-30 with retirement on the Claude API scheduled for 2026-11-30 (migrate to claude-sonnet… |
-| `claude-haiku-5-5` | — | `active` | not before 2027-10-07 | text, image | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh`, `max` | native | Released 2026-10-07; fixed id with no dated snapshot or alias. Adaptive thinking (default effort medium); thinking.type disabled is accepted… |
+| `claude-sonnet-4-5-20250929` | `claude-sonnet-4-5` | `retired` | shutdown 2026-11-30, not before 2026-09-29 | text, image, file | text | instruct, instruct_stream | manual budget | native | Retired on the Claude API on 2026-11-30 (deprecated 2026-09-30; both claude-sonnet-4-5-20250929 and claude-sonnet-4-5 now return 404 not_fou… |
+| `claude-haiku-5-5` | — | `active` | not before 2027-10-07 | text, image, file | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh`, `max` | native | Released 2026-10-07; fixed id with no dated snapshot or alias. Adaptive thinking (default effort medium); thinking.type disabled is accepted… |
 | `claude-haiku-4-5-20251001` | `claude-haiku-4-5` | `legacy` | not before 2026-10-15 | text, image, file | text | instruct, instruct_stream | manual budget | native | Manual thinking budget; no adaptive thinking or effort parameter. Legacy since 2026-10-07 (model page: migrate to Claude Haiku 5.5); no depr… |
 | `claude-opus-4-1-20250805` | — | `retired` | shutdown 2026-08-05 | unknown | unknown | — | — | — | Replacement `claude-opus-4-8`. |
 | `claude-opus-4-20250514` | — | `retired` | shutdown 2026-06-15 | unknown | unknown | — | — | — | Replacement `claude-opus-4-8`. |
-| `claude-sonnet-4-20250514` | — | `retired` | shutdown 2026-06-15 | unknown | unknown | — | — | — | Replacement `claude-sonnet-4-6`. |
+| `claude-sonnet-4-20250514` | — | `retired` | shutdown 2026-06-15 | unknown | unknown | — | — | — | Replacement `claude-sonnet-5-5`. |
 | `claude-mythos-preview` | — | `deprecated` | — | text, image, file | text | instruct, instruct_stream | `low`, `medium`, `high`, `max` | — | Deprecated 2026-06-09; migrate to claude-mythos-5-1 or claude-fable-5-1. No retirement date is published and its model page is gone. Thinkin… |
 
 Registry capability terms map as `adaptive_reasoning` / `manual_reasoning` → reasoning supported, `files` → file input, `streaming` → `instruct_stream`.

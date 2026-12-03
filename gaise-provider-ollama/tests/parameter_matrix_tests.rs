@@ -172,6 +172,39 @@ fn embedding_requests_apply_family_prefixes_and_dimension_rules() {
 }
 
 #[test]
+fn glm_5_4_takes_levels() {
+    // GLM 5.4 (cloud tag, library date 2026-12-01): /api/show on ollama.com
+    // reports think values low / high / max (default max) and no false.
+    // Before 5.13.0 the id fell through to the boolean toggle, which lost
+    // the effort level.
+    assert_eq!(
+        think("glm-5.4:cloud", Some("low"), None),
+        Some("low".into())
+    );
+    assert_eq!(
+        think("glm-5.4:cloud", Some("medium"), None),
+        Some("high".into())
+    );
+    assert_eq!(
+        think("glm-5.4:cloud", Some("max"), None),
+        Some("max".into())
+    );
+    assert_eq!(
+        think("glm-5.4:cloud", Some("none"), None),
+        Some(false.into())
+    );
+    assert_eq!(
+        think("glm-5.4:cloud", None, Some(4096)),
+        Some("high".into())
+    );
+    // Flint 1.1 (2026-12-02) publishes no think values: boolean toggle.
+    assert_eq!(
+        think("flint-1.1:latest", Some("high"), None),
+        Some(true.into())
+    );
+}
+
+#[test]
 fn glm_5_3_and_granite_4_2_take_levels() {
     // GLM 5.3 / GLM 5.3 Flash library pages (2026-08-28): reasoning_effort
     // low / high / max, Flash always on. Granite 4.2: reasoning_effort
