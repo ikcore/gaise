@@ -244,6 +244,9 @@ pub fn ollama_embed_request(
 ///   (default `high`) and `"think": "high"` over REST.
 /// - Inkling 2 Small (cloud tag, 2026-11-12): `/api/show` on ollama.com
 ///   reports `false`, `low`, `medium`, `high`, `max` (default `high`).
+/// - Qwen 4 (local, Ollama v0.40.21, 2026-12-04): the library page documents
+///   `xhigh`, `high` (default), `low`, and off; v0.40.22 stops accepting the
+///   `medium` and `max` aliases, so they clamp to `high` and `xhigh`.
 pub fn ollama_think_levels(model: &str) -> Option<&'static [&'static str]> {
     let m = model.to_ascii_lowercase();
     if m.contains("gpt-oss") {
@@ -254,6 +257,8 @@ pub fn ollama_think_levels(model: &str) -> Option<&'static [&'static str]> {
         Some(&["low", "high"])
     } else if m.starts_with("inkling-2-small") {
         Some(&["low", "medium", "high", "max"])
+    } else if m.starts_with("qwen4") {
+        Some(&["low", "high", "xhigh"])
     } else {
         None
     }
@@ -282,8 +287,8 @@ pub fn ollama_think(
     config.thinking_tokens.map(|tokens| match levels {
         _ if tokens == 0 => OllamaThink::Enabled(false),
         // A token budget has no level equivalent; use the family's middle
-        // level (`medium` for GPT-OSS, `high` for GLM 5.3, Granite 4.2, and
-        // Inkling 2 Small).
+        // level (`medium` for GPT-OSS, `high` for GLM 5.3, Granite 4.2,
+        // Inkling 2 Small, and Qwen 4).
         Some(levels) => OllamaThink::Level(levels[levels.len() / 2].into()),
         None => OllamaThink::Enabled(true),
     })

@@ -317,3 +317,34 @@ fn inkling_2_small_takes_levels_and_its_neighbours_keep_booleans() {
         );
     }
 }
+
+#[test]
+fn qwen4_takes_levels_and_its_neighbours_keep_booleans() {
+    // Qwen 4 (Ollama v0.40.21, 2026-12-04): the library page documents think
+    // levels xhigh, high (default), low, and off. Before 5.14.0 the id fell
+    // through to the boolean toggle, so low and xhigh were unreachable.
+    for (effort, expected) in [
+        ("low", "low"),
+        ("medium", "high"),
+        ("high", "high"),
+        ("xhigh", "xhigh"),
+        ("max", "xhigh"),
+    ] {
+        assert_eq!(
+            think("qwen4:35b-a3b", Some(effort), None),
+            Some(expected.into()),
+            "{effort}"
+        );
+    }
+    assert_eq!(think("qwen4", Some("none"), None), Some(false.into()));
+    assert_eq!(think("qwen4:latest", None, Some(4096)), Some("high".into()));
+    // Families registered in the same audit, and older Qwen ids, keep the
+    // boolean form.
+    for model in ["medgemma2:e4b", "ergo:cloud", "qwen3.8:27b", "qwen3:8b"] {
+        assert_eq!(
+            think(model, Some("low"), None),
+            Some(true.into()),
+            "{model}"
+        );
+    }
+}

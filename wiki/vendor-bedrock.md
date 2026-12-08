@@ -117,7 +117,7 @@ All rules are substring matches on the lower-cased model ID, so inference-profil
 
 Any other model (Titan text, Llama, Mistral, OpenAI GPT-5.6 / gpt-oss, xAI Grok, DeepSeek, Qwen, …) receives no `additionalModelRequestFields` and full sampling, so their provider-specific reasoning controls (Grok's always-on effort, GPT-5.6's `reasoning_effort`) are not mapped on Converse. The Nova 2 user guide now documents `reasoningConfig` (`type: enabled`, `maxReasoningEffort: low|medium|high`, off by default) for Nova 2 Lite as the registry records, so the adapter's emission is verified rather than forward-compatible; it also warns that `temperature`/`topP`/`topK` cannot accompany `maxReasoningEffort: high`, which the "Nova high effort" rule already covers.
 
-### Parameter compatibility (audited 2026-12-03)
+### Parameter compatibility (audited 2026-12-08)
 
 [`claude_rules`](../gaise-provider-bedrock/src/bedrock_client.rs), [`sampling_plan`](../gaise-provider-bedrock/src/bedrock_client.rs), [`resolved_max_tokens`](../gaise-provider-bedrock/src/bedrock_client.rs), and [`additional_request_fields`](../gaise-provider-bedrock/src/bedrock_client.rs) enforce the table; the `claude_family_parameter_matrix_without_aws_client` and `nova_and_claude_sampling_rules_without_aws_client` unit tests pin it.
 
@@ -345,7 +345,8 @@ From the 2026-09-12 registry audit; advisory only. Dates are AWS Bedrock lifecyc
 | `meta.llama4-maverick-17b-instruct-v1:0` | — | `legacy` | shutdown 2027-03-30 | text, image | text | instruct, instruct_stream | — | native via Converse | us. profile; structured outputs not supported. Legacy since 2026-09-30 per the lifecycle table; EOL 2027-03-30; public extended access start… |
 | `qwen.qwen3-coder-next` | — | `active` | — | text | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-02-04. |
 | `zai.glm-5` | — | `active` | — | text | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-02-11. |
-| `zai.glm-5.3` | — | `active` | — | text | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-10-05 (at least 45 days' EOL notice). Cross-Region only (us.zai.glm-5.3, global.zai.glm-5.3); access limited to eligible custo… |
+| `zai.glm-5.3` | — | `active` | — | text | text | instruct, instruct_stream | `low`, `medium`, `high`, `xhigh`, `max` | native via Converse | Launched 2026-10-05 (at least 45 days' EOL notice). Cross-Region only (us.zai.glm-5.3, global.zai.glm-5.3); access limited to eligible custo… |
+| `zai.glm-5.4` | — | `active` | — | text, image, video | text | instruct, instruct_stream | `low`, `high`, `highest` | native via Converse | Launched 2026-12-04 (card and AWS What's New; EOL no sooner than: not applicable, at least 45 days' EOL notice, Legacy period at least 45 da… |
 | `moonshotai.kimi-k2.5` | — | `active` | — | text, image | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-01-27; images up to 3 MB. |
 | `nvidia.nemotron-super-3-120b` | — | `active` | — | text | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-03-11; us-gov. profile in GovCloud. |
 | `minimax.minimax-m2.5` | — | `active` | — | text | text | instruct, instruct_stream | supported | native via Converse | Launched 2026-02-12. |

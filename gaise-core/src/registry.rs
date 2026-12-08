@@ -1417,6 +1417,47 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         ] {
             assert_eq!(find("ollama", id), family, "{id}");
         }
+        // Audit 2026-12-08: Z.AI GLM 5.4 on Bedrock (2026-12-04), the GLM 5.3
+        // effort set, and Ollama qwen4, medgemma2, molmo3, and ergo.
+        for id in ["zai.glm-5.4", "us.zai.glm-5.4", "global.zai.glm-5.4"] {
+            assert_eq!(find("bedrock", id), "zai.glm-5.4", "{id}");
+        }
+        let glm_5_4 = registry.find("bedrock", "zai.glm-5.4").unwrap();
+        assert_eq!(
+            glm_5_4.reasoning_values.as_deref(),
+            Some(&["low", "high", "highest"].map(String::from)[..])
+        );
+        assert!(glm_5_4.capabilities.iter().any(|c| c == "video_input"));
+        assert_eq!(
+            registry
+                .find("bedrock", "zai.glm-5.3")
+                .unwrap()
+                .reasoning_values
+                .as_deref(),
+            Some(&["low", "medium", "high", "xhigh", "max"].map(String::from)[..])
+        );
+        assert_eq!(
+            find("bedrock", "jp.anthropic.claude-sonnet-5-5"),
+            "anthropic.claude-sonnet-5-5"
+        );
+        for (id, family) in [
+            ("qwen4:35b-a3b", "qwen4:*"),
+            ("qwen4", "qwen4:*"),
+            ("medgemma2:26b", "medgemma2:*"),
+            ("molmo3:8b", "molmo3:*"),
+            ("ergo:cloud", "ergo:*"),
+            ("qwen3.8:27b", "qwen3.8:*"),
+        ] {
+            assert_eq!(find("ollama", id), family, "{id}");
+        }
+        assert_eq!(
+            registry
+                .find("ollama", "qwen4:latest")
+                .unwrap()
+                .reasoning_values
+                .as_deref(),
+            Some(&["low", "high", "xhigh"].map(String::from)[..])
+        );
         assert_eq!(
             find("xai", "grok-4.20-multi-agent-experimental-beta-latest"),
             "grok-4.20-multi-agent-0309"

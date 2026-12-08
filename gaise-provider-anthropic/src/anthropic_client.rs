@@ -577,7 +577,9 @@ fn without_empty_text(content: AnthropicContent) -> AnthropicContent {
             .collect()
     }
     match content {
-        AnthropicContent::Text(t) if t.trim().is_empty() => AnthropicContent::Text("(empty)".to_string()),
+        AnthropicContent::Text(t) if t.trim().is_empty() => {
+            AnthropicContent::Text("(empty)".to_string())
+        }
         AnthropicContent::Blocks(blocks) => {
             let blocks = tidy(blocks);
             if blocks.is_empty() {
@@ -1176,7 +1178,10 @@ mod tests {
     #[test]
     fn empty_text_never_reaches_anthropic() {
         let tool_only = AnthropicContent::Blocks(vec![
-            AnthropicContentBlock::Text { text: String::new(), cache_control: None },
+            AnthropicContentBlock::Text {
+                text: String::new(),
+                cache_control: None,
+            },
             AnthropicContentBlock::ToolUse {
                 id: "t1".into(),
                 name: "read_file".into(),
@@ -1184,18 +1189,27 @@ mod tests {
                 cache_control: None,
             },
         ]);
-        let AnthropicContent::Blocks(blocks) = without_empty_text(tool_only) else { panic!() };
+        let AnthropicContent::Blocks(blocks) = without_empty_text(tool_only) else {
+            panic!()
+        };
         assert_eq!(blocks.len(), 1);
         assert!(matches!(blocks[0], AnthropicContentBlock::ToolUse { .. }));
-        let AnthropicContent::Text(t) = without_empty_text(AnthropicContent::Text(String::new())) else { panic!() };
+        let AnthropicContent::Text(t) = without_empty_text(AnthropicContent::Text(String::new()))
+        else {
+            panic!()
+        };
         assert_eq!(t, "(empty)");
         let result = AnthropicContent::Blocks(vec![AnthropicContentBlock::ToolResult {
             tool_use_id: "t1".into(),
             content: AnthropicToolResultContent::Text(String::new()),
             cache_control: None,
         }]);
-        let AnthropicContent::Blocks(blocks) = without_empty_text(result) else { panic!() };
-        assert!(matches!(&blocks[0], AnthropicContentBlock::ToolResult { content: AnthropicToolResultContent::Text(t), .. } if t == "(no output)"));
+        let AnthropicContent::Blocks(blocks) = without_empty_text(result) else {
+            panic!()
+        };
+        assert!(
+            matches!(&blocks[0], AnthropicContentBlock::ToolResult { content: AnthropicToolResultContent::Text(t), .. } if t == "(no output)")
+        );
     }
 
     #[test]

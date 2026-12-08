@@ -82,8 +82,8 @@ Tool-result messages: a `role: "tool"` message is sent with its flattened `conte
 | `top_p` | `options.top_p` | Direct copy |
 | `top_k` | `options.top_k` | Direct copy |
 | `max_tokens` | `options.num_predict` | Direct copy |
-| `thinking_effort` | `think` | Boolean for most tags; level string for GPT-OSS, GLM 5.3, Granite 4.2, and Inkling 2 Small — see [Model-family rules](#model-family-rules) |
-| `thinking_tokens` | `think` | Only consulted when `thinking_effort` is `None`: `0` → `false`, `>0` → `true` (or the family's middle level on level families: `"medium"` on GPT-OSS, `"high"` on GLM 5.3 and Granite 4.2) |
+| `thinking_effort` | `think` | Boolean for most tags; level string for GPT-OSS, GLM 5.3 and 5.4, Granite 4.2, Inkling 2 Small, and Qwen 4 — see [Model-family rules](#model-family-rules) |
+| `thinking_tokens` | `think` | Only consulted when `thinking_effort` is `None`: `0` → `false`, `>0` → `true` (or the family's middle level on level families: `"medium"` on GPT-OSS, `"high"` on GLM 5.3, Granite 4.2, and Qwen 4) |
 | `include_thoughts` | — | Not mapped; Ollama returns `thinking` whenever `think` is on |
 | `response_modalities` | — | Not mapped |
 | `image_config` | — | Not mapped |
@@ -98,16 +98,16 @@ Tool-result messages: a `role: "tool"` message is sent with its flattened `conte
 
 ### Model-family rules
 
-[`ollama_think_levels`](../gaise-provider-ollama/src/ollama_client.rs) is the only family table: a case-insensitive `contains("gpt-oss")` check plus the `glm-5.3` and `granite4.2` prefixes (added 2026-09-12 from the library pages, which document `reasoning_effort` levels for both) the `inkling-2-small` prefix (added 2026-11-14 from `/api/show` on ollama.com), and the `glm-5.4` prefix (added 2026-12-03 from `/api/show` on ollama.com) select the level-string form with each family's documented set; every other tag gets a boolean. [`OllamaThink`](../gaise-provider-ollama/src/contracts/models.rs#L19) is `#[serde(untagged)]`, so it serializes as either a JSON boolean or a string.
+[`ollama_think_levels`](../gaise-provider-ollama/src/ollama_client.rs) is the only family table: a case-insensitive `contains("gpt-oss")` check plus the `glm-5.3` and `granite4.2` prefixes (added 2026-09-12 from the library pages, which document `reasoning_effort` levels for both) the `inkling-2-small` prefix (added 2026-11-14 from `/api/show` on ollama.com), the `glm-5.4` prefix (added 2026-12-03 from `/api/show` on ollama.com), and the `qwen4` prefix (added 2026-12-08 from the library page, which documents `low`, `high`, `xhigh`, and off) select the level-string form with each family's documented set; every other tag gets a boolean. [`OllamaThink`](../gaise-provider-ollama/src/contracts/models.rs#L19) is `#[serde(untagged)]`, so it serializes as either a JSON boolean or a string.
 
 | Family | `thinking_effort` value | `think` sent | Source |
 |---|---|---|---|
-| level families: `*gpt-oss*` (`low`, `medium`, `high`), `glm-5.3*` and `glm-5.4*` (`low`, `high`, `max`), `granite4.2*` (`low`, `high`), `inkling-2-small*` (`low`, `medium`, `high`, `max`) | `false`, `none`, `off`, `disabled`, `0` (case-insensitive) | `false` | [`ollama_think`](../gaise-provider-ollama/src/ollama_client.rs) |
+| level families: `*gpt-oss*` (`low`, `medium`, `high`), `glm-5.3*` and `glm-5.4*` (`low`, `high`, `max`), `granite4.2*` (`low`, `high`), `inkling-2-small*` (`low`, `medium`, `high`, `max`), `qwen4*` (`low`, `high`, `xhigh`) | `false`, `none`, `off`, `disabled`, `0` (case-insensitive) | `false` | [`ollama_think`](../gaise-provider-ollama/src/ollama_client.rs) |
 | level families | `auto` | `true` | ″ |
-| level families | a canonical level (`minimal` … `ultra`) | the nearest level in the family's set: `minimal` → `low`, `xhigh`/`max`/`ultra` → the family top, `medium` → `high` on GLM 5.3 and Granite 4.2 | ″ |
+| level families | a canonical level (`minimal` … `ultra`) | the nearest level in the family's set: `minimal` → `low`, `xhigh`/`max`/`ultra` → the family top, `medium` → `high` on GLM 5.3, Granite 4.2, and Qwen 4; `max` → `xhigh` on Qwen 4 | ″ |
 | level families | any other string | that string, as a level | ″ |
 | level families | `None`, `thinking_tokens = Some(0)` | `false` | ″ |
-| level families | `None`, `thinking_tokens = Some(n > 0)` | the family's middle level (`"medium"` on GPT-OSS, `"high"` on GLM 5.3 and Granite 4.2) | ″ |
+| level families | `None`, `thinking_tokens = Some(n > 0)` | the family's middle level (`"medium"` on GPT-OSS, `"high"` on GLM 5.3, Granite 4.2, and Qwen 4) | ″ |
 | all other tags | `false`, `none`, `off`, `disabled`, `0` | `false` | ″ |
 | all other tags | any other string | `true` | ″ |
 | all other tags | `None`, `thinking_tokens = Some(n)` | `n > 0` | ″ |
@@ -216,7 +216,7 @@ Catalog tests: [`maps_tags_and_show_details`](../gaise-provider-ollama/src/contr
 
 ## Models
 
-Registry entries for `ollama` (audited 2026-12-03). Every entry is a family glob with `status = dynamic_local` (mapped to `Active`); no lifecycle dates exist because Ollama has no retirement calendar for local models (cloud tags have a [model lifecycle page](https://docs.ollama.com/cloud/model-lifecycle) since 2026-11-12, with no retirement scheduled). Which tags actually exist, and their vision/tool/thinking support, comes from the local daemon.
+Registry entries for `ollama` (audited 2026-12-08). Every entry is a family glob with `status = dynamic_local` (mapped to `Active`); no lifecycle dates exist because Ollama has no retirement calendar for local models (cloud tags have a [model lifecycle page](https://docs.ollama.com/cloud/model-lifecycle) since 2026-11-12, with no retirement scheduled). Which tags actually exist, and their vision/tool/thinking support, comes from the local daemon.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -261,6 +261,10 @@ Registry entries for `ollama` (audited 2026-12-03). Every entry is a family glob
 | `llama4:*` | — | `dynamic_local` | — | text, image | text | instruct, instruct_stream | — | native | Scout 16x17b (10M context) and Maverick 128x17b (1M); vision and tools, no thinking. Context recorded as the family floor. |
 | `flint:*` | — | `dynamic_local` | — | text | text | instruct, instruct_stream | supported | native (boolean thinking toggle) | Recursive's coding model, 40B MoE with about 2.5B active (Apache 2.0), Ollama v0.40.8 (2026-10-21; macOS, and Linux and Windows since v0.40.… |
 | `flint-1.1:*` | — | `dynamic_local` | — | text | text | instruct, instruct_stream | supported | native (boolean thinking toggle) | Recursive Flint 1.1 (library date 2026-12-02; no release note): the Flint 1.0 base model (39.8B MoE, about 2.5B active, Apache 2.0) with new… |
+| `qwen4:*` | — | `dynamic_local` | — | text, image | text | instruct, instruct_stream | `low`, `high`, `xhigh` | native (think levels low, high, xhigh) | Alibaba Qwen4-35B-A3B (Apache 2.0), Ollama v0.40.21 (2026-12-04), which the manifest requires. Tags latest and 35b-a3b (q4_K_M, bf16, and ML… |
+| `medgemma2:*` | — | `dynamic_local` | — | text, image, audio | text | instruct, instruct_stream | `true`, `false` | native (boolean thinking toggle) | Google MedGemma 2 for health AI (Health AI Developer Foundations terms of use), Ollama v0.40.20 (about 2026-12-03). Tags e4b (latest) and 26… |
+| `molmo3:*` | — | `dynamic_local` | — | text, image | text | instruct, instruct_stream | — | native (no tools or thinking) | Ai2 Molmo 3 (Apache 2.0), Ollama v0.40.20 (about 2026-12-03); 4b (latest) and 8b tags, 16K context, text and image input. Runs on Apple sili… |
+| `ergo:*` | — | `dynamic_local` | — | text | text | instruct, instruct_stream | supported | native (cloud tag only; served through ollama.com with an API key; boolean thinking toggle) | Amazon Ergo, 1.1T-parameter open-weights model for software engineering and agentic work, cloud-only ergo:cloud (ollama.com /api/show modifi… |
 | `lfm3:*` | — | `dynamic_local` | — | text | text | instruct, instruct_stream | supported | native (boolean thinking toggle) | Liquid AI LFM3 1.7B text model (LFM Open License v1.0), Ollama v0.40.12 (2026-10-27; Linux and Windows since v0.40.13); 256K context (input… |
 | `mimo-v2.6:*` | — | `dynamic_local` | — | text, image | text | instruct, instruct_stream | supported | native (boolean thinking toggle) | Xiaomi MiMo-V2.6-Distill-Qwen-9B (MIT), Ollama v0.40.15 (2026-11-03): code and agent workflows, fine-tuned from Qwen3.5-9B; 256K context, te… |
 | `mimo-v2.6-pro:*` | — | `dynamic_local` | — | text, image | text | instruct, instruct_stream | `true`, `false` | native (cloud tag only; served through ollama.com with an API key) | Xiaomi's flagship MiMo-V2.6 checkpoint, 1.02T parameters (42B active), cloud-only mimo-v2.6-pro:cloud (library date 2026-09-22; registered 2… |
