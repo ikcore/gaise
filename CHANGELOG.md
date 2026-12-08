@@ -8,6 +8,18 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.13.1] - 2026-12-08
+
+Patch release. No model, contract or request-shape change for valid requests.
+
+### Fixed
+- Anthropic: a request never carries an empty text block, which the Messages
+  API refuses ("messages: text content blocks must be non-empty"). A history
+  can hold one: an assistant turn that was only tool calls, a reply cut off
+  before any text, a message with no content, or an empty tool result. Empty
+  text blocks are dropped; a message left with nothing is sent as `(empty)`,
+  and an empty tool result as `(no output)`.
+
 ## [5.13.0] - 2026-12-03
 
 Model audit of every provider. All changes are additive. No model id or alias
@@ -740,6 +752,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.13.1]: https://github.com/ikcore/gaise/pull/35
 [5.13.0]: https://github.com/ikcore/gaise/pull/34
 [5.12.0]: https://github.com/ikcore/gaise/pull/32
 [5.11.0]: https://github.com/ikcore/gaise/pull/31
