@@ -545,6 +545,51 @@ fn map_tools(tools: Option<&Vec<GaiseTool>>) -> Option<Vec<AnthropicTool>> {
     })
 }
 
+/// Anthropic refuses an empty text block ("text content blocks must be
+/// non-empty"), which a history can hold: an assistant turn that was only
+/// tool calls, a reply cut off before any text, an empty tool result. Empty
+/// text blocks are dropped; a message left with nothing says so in words.
+fn without_empty_text(content: AnthropicContent) -> AnthropicContent {
+    fn tidy(blocks: Vec<AnthropicContentBlock>) -> Vec<AnthropicContentBlock> {
+        blocks
+            .into_iter()
+            .filter(|b| !matches!(b, AnthropicContentBlock::Text { text, .. } if text.trim().is_empty()))
+            .map(|b| match b {
+                AnthropicContentBlock::ToolResult { tool_use_id, content, cache_control } => {
+                    let content = match content {
+                        AnthropicToolResultContent::Text(t) if t.trim().is_empty() => {
+                            AnthropicToolResultContent::Text("(no output)".to_string())
+                        }
+                        AnthropicToolResultContent::Blocks(inner) => {
+                            let inner = tidy(inner);
+                            if inner.is_empty() {
+                                AnthropicToolResultContent::Text("(no output)".to_string())
+                            } else {
+                                AnthropicToolResultContent::Blocks(inner)
+                            }
+                        }
+                        other => other,
+                    };
+                    AnthropicContentBlock::ToolResult { tool_use_id, content, cache_control }
+                }
+                other => other,
+            })
+            .collect()
+    }
+    match content {
+        AnthropicContent::Text(t) if t.trim().is_empty() => AnthropicContent::Text("(empty)".to_string()),
+        AnthropicContent::Blocks(blocks) => {
+            let blocks = tidy(blocks);
+            if blocks.is_empty() {
+                AnthropicContent::Text("(empty)".to_string())
+            } else {
+                AnthropicContent::Blocks(blocks)
+            }
+        }
+        other => other,
+    }
+}
+
 impl From<&GaiseInstructRequest> for AnthropicRequest {
     fn from(request: &GaiseInstructRequest) -> Self {
         let messages = match &request.input {
@@ -639,6 +684,7 @@ impl From<&GaiseInstructRequest> for AnthropicRequest {
                 content
             };
 
+            let final_content = without_empty_text(final_content);
             anthropic_messages.push(AnthropicMessage {
                 role: if m.tool_call_id.is_some() || m.role == "tool" {
                     "user".to_string()
@@ -1126,6 +1172,31 @@ impl GaiseClient for GaiseClientAnthropic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_text_never_reaches_anthropic() {
+        let tool_only = AnthropicContent::Blocks(vec![
+            AnthropicContentBlock::Text { text: String::new(), cache_control: None },
+            AnthropicContentBlock::ToolUse {
+                id: "t1".into(),
+                name: "read_file".into(),
+                input: serde_json::json!({}),
+                cache_control: None,
+            },
+        ]);
+        let AnthropicContent::Blocks(blocks) = without_empty_text(tool_only) else { panic!() };
+        assert_eq!(blocks.len(), 1);
+        assert!(matches!(blocks[0], AnthropicContentBlock::ToolUse { .. }));
+        let AnthropicContent::Text(t) = without_empty_text(AnthropicContent::Text(String::new())) else { panic!() };
+        assert_eq!(t, "(empty)");
+        let result = AnthropicContent::Blocks(vec![AnthropicContentBlock::ToolResult {
+            tool_use_id: "t1".into(),
+            content: AnthropicToolResultContent::Text(String::new()),
+            cache_control: None,
+        }]);
+        let AnthropicContent::Blocks(blocks) = without_empty_text(result) else { panic!() };
+        assert!(matches!(&blocks[0], AnthropicContentBlock::ToolResult { content: AnthropicToolResultContent::Text(t), .. } if t == "(no output)"));
+    }
 
     #[test]
     fn maps_redacted_reasoning_response_without_http() {
