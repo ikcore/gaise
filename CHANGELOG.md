@@ -8,6 +8,33 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.14.0] - 2026-12-08
+
+Model audit of every provider. All changes are additive. No model id or alias
+was removed. Request shapes change only for ids that did not exist before:
+`qwen4` tags on Ollama.
+
+### Added
+- Bedrock `zai.glm-5.4` (Z.AI GLM 5.4, launched 2026-12-04; `us.` and
+  `global.` profiles only, access limited to eligible customers): 1M context,
+  128K output, text, image, and video input, effort `low`, `high`, `highest`
+  (default `highest`). It takes the generic Converse path, which sends no
+  reasoning effort.
+- Ollama `qwen4:*` (Ollama v0.40.21, 2026-12-04): 1M context, vision, tools,
+  and thinking. `think` is sent as a level string, `low`, `high`, or `xhigh`
+  (`medium` clamps to `high`, `max` to `xhigh`, `none` sends `false`).
+- Ollama `medgemma2:*` (boolean thinking toggle), `molmo3:*` (no tools or
+  thinking), and the cloud-only `ergo:*` (boolean thinking toggle).
+
+### Changed
+- Bedrock `zai.glm-5.3` records its documented effort set (`low` … `max`,
+  default `max`). Requests are unchanged.
+- Bedrock notes: Claude Sonnet 5.5 gains the `jp.` and `ca.` profiles (prefix
+  stripping already resolved them), and the Daybreak GPT-5.6 and GPT-6 rows now
+  match their models-api-compatibility.html rows.
+- Registry `audited_on` is 2026-12-08. OpenAI, Anthropic, Gemini API, Vertex
+  AI, ElevenLabs, xAI, and TypeSafe were re-audited with no change.
+
 ## [5.13.1] - 2026-12-08
 
 Patch release. No model, contract or request-shape change for valid requests.
@@ -752,6 +779,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.14.0]: https://github.com/ikcore/gaise/pull/36
 [5.13.1]: https://github.com/ikcore/gaise/pull/35
 [5.13.0]: https://github.com/ikcore/gaise/pull/34
 [5.12.0]: https://github.com/ikcore/gaise/pull/32
