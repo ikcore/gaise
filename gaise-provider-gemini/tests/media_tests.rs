@@ -8,7 +8,8 @@ use gaise_provider_gemini::gemini_client::GaiseClientGemini;
 use gaise_provider_gemini::gemini_media::{
     GeminiMediaResponse, gemini_image_request, gemini_transcription_request,
     map_gemini_image_response, map_gemini_transcription_response, media_part,
-    merge_generate_content_options, normalize_image_size, parse_duration_seconds,
+    merge_generate_content_options, normalize_image_size, normalize_image_size_for,
+    parse_duration_seconds,
 };
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -178,6 +179,58 @@ fn image_size_normalisation() {
     assert_eq!(normalize_image_size("1k").unwrap(), "1K");
     assert_eq!(normalize_image_size(" 4K ").unwrap(), "4K");
     assert!(normalize_image_size("8K").is_err());
+}
+
+// Audit 2026-12-12: Gemini Nano Banana 3 adds 8K and has no 512 tier; the
+// older image models keep their tiers.
+#[test]
+fn image_size_follows_the_model() {
+    let nb3 = "gemini-nano-banana-3";
+    for (given, sent) in [("1k", "1K"), ("2K", "2K"), (" 4k ", "4K"), ("8k", "8K")] {
+        assert_eq!(normalize_image_size_for(nb3, given).unwrap(), sent);
+    }
+    for rejected in ["512", "0.5K", "16K", "1536x768"] {
+        assert!(
+            normalize_image_size_for(nb3, rejected).is_err(),
+            "{rejected}"
+        );
+    }
+    for older in ["gemini-nano-banana-2.1", "gemini-3.1-flash-image"] {
+        assert_eq!(normalize_image_size_for(older, "512").unwrap(), "512");
+        assert_eq!(normalize_image_size_for(older, "4k").unwrap(), "4K");
+        assert!(normalize_image_size_for(older, "8K").is_err(), "{older}");
+    }
+
+    let body = gemini_image_request(&GaiseImageRequest {
+        model: nb3.into(),
+        resolution: Some("8k".into()),
+        ..image_request()
+    })
+    .unwrap();
+    assert_eq!(
+        body["generationConfig"]["imageConfig"]["imageSize"],
+        json!("8K")
+    );
+    assert!(
+        gemini_image_request(&GaiseImageRequest {
+            resolution: Some("8K".into()),
+            ..image_request()
+        })
+        .is_err(),
+        "gemini-nano-banana-2.1 has no 8K tier"
+    );
+    // Mask editing is not mapped, so a mask is still an error on the new id.
+    assert!(
+        gemini_image_request(&GaiseImageRequest {
+            model: nb3.into(),
+            mask: Some(GaiseMediaSource::bytes(
+                vec![0x89, b'P', b'N', b'G'],
+                "image/png"
+            )),
+            ..image_request()
+        })
+        .is_err()
+    );
 }
 
 #[test]
@@ -352,6 +405,44 @@ fn transcription_request_rejects_incompatible_options() {
         },
     ];
     for case in cases {
+        assert!(gemini_transcription_request(&case).is_err(), "{case:?}");
+    }
+}
+
+// Audit 2026-12-12: on gemini-transcribe-1 custom vocabulary works with
+// diarization and word timestamps; SMART still does not combine with either.
+#[test]
+fn transcribe_1_combines_vocabulary_with_annotations() {
+    let request = GaiseTranscriptionRequest {
+        model: "gemini-transcribe-1".into(),
+        keyterms: vec!["oatmilk".into()],
+        diarize: true,
+        timestamps: Some(GaiseTimestampGranularity::Word),
+        ..transcription_request()
+    };
+    let body = gemini_transcription_request(&request).unwrap();
+    let config = &body["generationConfig"]["audioTranscriptionConfig"];
+    assert_eq!(config["customVocabulary"], json!(["oatmilk"]));
+    assert_eq!(config["wordTimestamp"], json!(true));
+    assert_eq!(config["diarization"], json!(true));
+
+    for case in [
+        GaiseTranscriptionRequest {
+            mode: Some(GaiseTranscriptionMode::Smart),
+            diarize: true,
+            ..request.clone()
+        },
+        GaiseTranscriptionRequest {
+            mode: Some(GaiseTranscriptionMode::Smart),
+            diarize: false,
+            ..request.clone()
+        },
+        // The older model keeps its restriction.
+        GaiseTranscriptionRequest {
+            model: "gemini-3.5-transcribe".into(),
+            ..request.clone()
+        },
+    ] {
         assert!(gemini_transcription_request(&case).is_err(), "{case:?}");
     }
 }

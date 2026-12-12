@@ -313,6 +313,30 @@ pub fn normalize_image_size(value: &str) -> Result<String, String> {
     }
 }
 
+/// Gemini Nano Banana 3 (GA 2026-12-08) adds the `8K` tier and has no `512`
+/// tier.
+fn is_nano_banana_3(model: &str) -> bool {
+    model
+        .to_ascii_lowercase()
+        .starts_with("gemini-nano-banana-3")
+}
+
+/// [`normalize_image_size`] with the model's own tiers: Gemini Nano Banana 3
+/// takes `1K`, `2K`, `4K`, and `8K`; every other model keeps `512`, `1K`,
+/// `2K`, and `4K`.
+pub fn normalize_image_size_for(model: &str, value: &str) -> Result<String, String> {
+    if !is_nano_banana_3(model) {
+        return normalize_image_size(value);
+    }
+    let upper = value.trim().to_ascii_uppercase();
+    match upper.as_str() {
+        "1K" | "2K" | "4K" | "8K" => Ok(upper),
+        _ => Err(format!(
+            "{model} image resolution must be 1K, 2K, 4K, or 8K (got `{value}`)"
+        )),
+    }
+}
+
 /// Build the `generateContent` body for an image request: the prompt, then
 /// up to 14 input images, with `responseModalities: [TEXT, IMAGE]` and
 /// `imageConfig{aspectRatio, imageSize}`. Options the Nano Banana models
@@ -369,7 +393,10 @@ pub fn gemini_image_request(request: &GaiseImageRequest) -> Result<Value, String
         image_config.insert("aspectRatio".into(), json!(ratio));
     }
     if let Some(size) = request.resolution.as_deref() {
-        image_config.insert("imageSize".into(), json!(normalize_image_size(size)?));
+        image_config.insert(
+            "imageSize".into(),
+            json!(normalize_image_size_for(&request.model, size)?),
+        );
     }
 
     let mut generation_config = Map::new();
@@ -465,10 +492,18 @@ pub fn audio_format_mime(
     })
 }
 
-/// Build the `generateContent` body for `gemini-3.5-transcribe`: one audio
-/// part and `generationConfig.audioTranscriptionConfig`. The combinations the
-/// API rejects (SMART with diarization or word timestamps; custom vocabulary
-/// with either) and options it has no field for are errors.
+/// Gemini Transcribe 1 (2026-12-10) lifts the `gemini-3.5-transcribe` limit
+/// on custom vocabulary: it works with diarization and word timestamps.
+fn vocabulary_combines_with_annotations(model: &str) -> bool {
+    model.to_ascii_lowercase().starts_with("gemini-transcribe-")
+}
+
+/// Build the `generateContent` body for `gemini-transcribe-1` and
+/// `gemini-3.5-transcribe`: one audio part and
+/// `generationConfig.audioTranscriptionConfig`. The combinations the API
+/// rejects (SMART with diarization or word timestamps; on
+/// `gemini-3.5-transcribe`, custom vocabulary with either) and options it has
+/// no field for are errors.
 pub fn gemini_transcription_request(request: &GaiseTranscriptionRequest) -> Result<Value, String> {
     request.validate()?;
     if request.prompt.is_some() {
@@ -503,15 +538,18 @@ pub fn gemini_transcription_request(request: &GaiseTranscriptionRequest) -> Resu
                 .into(),
         );
     }
-    if has_vocabulary && word_timestamps {
-        return Err(
-            "Gemini custom vocabulary (keyterms) cannot be combined with word timestamps".into(),
-        );
+    let vocabulary_alone = has_vocabulary && !vocabulary_combines_with_annotations(&request.model);
+    if vocabulary_alone && word_timestamps {
+        return Err(format!(
+            "{} custom vocabulary (keyterms) cannot be combined with word timestamps",
+            request.model
+        ));
     }
-    if has_vocabulary && request.diarize {
-        return Err(
-            "Gemini custom vocabulary (keyterms) cannot be combined with diarization".into(),
-        );
+    if vocabulary_alone && request.diarize {
+        return Err(format!(
+            "{} custom vocabulary (keyterms) cannot be combined with diarization",
+            request.model
+        ));
     }
 
     let audio = request
