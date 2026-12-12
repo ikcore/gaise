@@ -8,6 +8,82 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.15.0] - 2026-12-12
+
+Model audit of every provider. All changes are additive. No model id or alias
+was removed. Request shapes change only for ids that did not exist before:
+`gemini-nano-banana-3` and `gemini-transcribe-1`.
+
+### Added
+- OpenAI `gpt-6.3-astra` (GPT-6.3 Astra, released 2026-12-11): 1,050,000
+  context, 128,000 output, effort `low`, `medium`, `high`, `xhigh`, `max`. It
+  takes the existing GPT-6 Astra rules (no sampling, `none` and `minimal`
+  clamp to `low`, tool conversations go to the Responses API), so no rule
+  table changed.
+- OpenAI `gpt-6.3-astra-healthcare`, `gpt-6.1-terra-healthcare`, and
+  `gpt-6-luna-healthcare` (2026-12-11): catalogued as Responses-only, so
+  `instruct` fails fast for them like the other Healthcare configurations.
+- Gemini API and Vertex AI `gemini-nano-banana-3` (GA 2026-12-08): 131,072
+  input and 65,536 output tokens, thinking levels `minimal`, `medium`, `high`.
+  `generate_images` accepts `resolution` `8K` for it, and on Vertex AI a
+  custom `WIDTHxHEIGHT` such as `1536x768`; `512` is rejected for it.
+- Gemini API `gemini-transcribe-1` and `gemini-transcribe-live-1`
+  (2026-12-10), and Vertex AI `gemini-transcribe-1` (alias
+  `gemini-transcribe-live-1`). `transcribe` lets `keyterms` combine with
+  diarization and word timestamps on `gemini-transcribe-*` ids.
+- `normalize_image_size_for(model, value)` in `gemini_media` and
+  `vertexai_media`: the per-model form of `normalize_image_size`, which is
+  unchanged.
+- Vertex AI `gemini-4-live-translate` (GA, retirement 2027-12-02 or later)
+  and `gemini-robotics-er-2-streaming-preview` (Preview 2026-12-08): Live API
+  only, catalogued.
+- Bedrock `openai.gpt-6.3-astra` (launched 2026-12-11; `us.` and `global.`
+  profiles; 1,050,000 context, 130,000 output). It takes the generic Converse
+  path.
+- ElevenLabs `eleven_voice_changer_v2` (catalogued; speech-to-speech has no
+  GAISe surface), and the aliases `eleven_voice_changer_v1_multilingual` and
+  `eleven_voice_changer_v1_english` on the Voice Changer v1 row.
+- xAI: four more aliases from the model page resolve to
+  `grok-4.20-0309-non-reasoning` (`grok-4.20-beta-latest-non-reasoning`,
+  `grok-4.20-experimental-beta-0304-non-reasoning`,
+  `grok-4.20-experimental-beta-non-reasoning-latest`,
+  `grok-4.20-beta-0309-non-reasoning`).
+
+### Changed
+- OpenAI `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o3`, and `o3-pro`
+  are `retired`: they shut down on 2026-12-11. The ids still resolve.
+- Bedrock `stability.sd3-5-large-v1:0`, `stability.stable-image-ultra-v1:1`,
+  and `stability.stable-image-core-v1:1` are `legacy` (end of life
+  2027-05-09); `moonshotai.kimi-k2.5` and `zai.glm-5` are `legacy` (end of
+  life 2027-04-25, from their model cards).
+- Bedrock `zai.glm-5.4` effort values are `low`, `high`, `max` (default
+  `max`): AWS corrected the card, which first listed `highest`. Requests are
+  unchanged; the adapter sends no effort for GLM.
+- Bedrock `openai.gpt-6-cyber`, `openai.gpt-daybreak-blue-6-sol`, and
+  `openai.gpt-daybreak-blue-6-luna` record 128,000 max output and effort
+  `none` to `max`; the Grok 4.6 and 4.7 notes record reasoning summaries on
+  Converse.
+- Gemini API: the `gemini-omni-1.1-flash` routing date is 2026-12-10 (was
+  2026-12-03); `gemini-3.1-flash-image` and `imagen-*` name
+  `gemini-nano-banana-3` as their replacement; `gemini-3.5-transcribe` names
+  `gemini-transcribe-1`.
+- Vertex AI: retired `imagen-*` names `gemini-2.5-flash-image` and retired
+  `gemini-2.0-flash` names `gemini-3.5-flash-lite` as replacements, as the
+  model-versions page publishes them.
+- Ollama: `deepseek-v4.1-flash:*` is no longer cloud-only (local MLX tag in
+  Ollama v0.40.22); `ornith-1.5:*` lists tools and thinking; notes updated for
+  `qwen4`, `minimax-m3.1-flash`, and `muse-glimmer`. Requests are unchanged.
+- xAI: the `grok-voice-transcribe-2.0` notes record the documented
+  `vad_threshold` default of `0`. GAISe sends it only through
+  `provider_options`.
+- Registry `audited_on` is 2026-12-12. Anthropic, xAI, and TypeSafe were
+  re-audited with no model change.
+
+### Deprecated
+- ElevenLabs `eleven_multilingual_sts_v2` and `eleven_english_sts_v2` (Voice
+  Changer v1) are `deprecated` with no removal date; the replacement is
+  `eleven_voice_changer_v2`.
+
 ## [5.14.0] - 2026-12-08
 
 Model audit of every provider. All changes are additive. No model id or alias
@@ -779,6 +855,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.15.0]: https://github.com/ikcore/gaise/pull/37
 [5.14.0]: https://github.com/ikcore/gaise/pull/36
 [5.13.1]: https://github.com/ikcore/gaise/pull/35
 [5.13.0]: https://github.com/ikcore/gaise/pull/34

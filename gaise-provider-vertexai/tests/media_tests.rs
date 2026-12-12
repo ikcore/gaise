@@ -6,8 +6,8 @@ use gaise_core::contracts::{
 use gaise_provider_vertexai::vertexai_media::{
     VertexMediaResponse, VertexVideoOperation, map_vertex_image_response,
     map_vertex_transcription_response, map_vertex_video_operation, map_vertex_video_start,
-    model_from_operation_name, veo_media, vertex_image_request, vertex_transcription_request,
-    vertex_video_poll_request, vertex_video_request,
+    model_from_operation_name, normalize_image_size_for, veo_media, vertex_image_request,
+    vertex_transcription_request, vertex_video_poll_request, vertex_video_request,
 };
 use serde_json::json;
 
@@ -141,6 +141,55 @@ fn image_response_mapping() {
     );
 }
 
+// Audit 2026-12-12: Gemini Nano Banana 3 on Vertex AI adds 8K and custom
+// WIDTHxHEIGHT sizes and has no 512 tier; the older image models keep theirs.
+#[test]
+fn image_size_follows_the_model() {
+    let nb3 = "gemini-nano-banana-3";
+    for (given, sent) in [
+        ("1k", "1K"),
+        (" 4K ", "4K"),
+        ("8k", "8K"),
+        ("1536x768", "1536x768"),
+        ("1024X1024", "1024x1024"),
+    ] {
+        assert_eq!(normalize_image_size_for(nb3, given).unwrap(), sent);
+    }
+    for rejected in ["512", "16K", "1536x", "x768", "0x768", "1536x768x2", "wide"] {
+        assert!(
+            normalize_image_size_for(nb3, rejected).is_err(),
+            "{rejected}"
+        );
+    }
+    for older in ["gemini-nano-banana-2.1", "gemini-3.1-flash-image"] {
+        assert_eq!(normalize_image_size_for(older, "512").unwrap(), "512");
+        assert!(normalize_image_size_for(older, "8K").is_err(), "{older}");
+        assert!(
+            normalize_image_size_for(older, "1536x768").is_err(),
+            "{older}"
+        );
+    }
+
+    let body = vertex_image_request(&GaiseImageRequest {
+        model: nb3.into(),
+        resolution: Some("1536x768".into()),
+        ..image_request()
+    })
+    .unwrap();
+    assert_eq!(
+        body["generationConfig"]["imageConfig"]["imageSize"],
+        json!("1536x768")
+    );
+    assert!(
+        vertex_image_request(&GaiseImageRequest {
+            resolution: Some("8K".into()),
+            ..image_request()
+        })
+        .is_err(),
+        "gemini-nano-banana-2.1 has no 8K tier"
+    );
+}
+
 // ── Transcription ─────────────────────────────────────────────────────
 
 #[test]
@@ -199,6 +248,37 @@ fn transcription_request_errors() {
         GaiseTranscriptionRequest {
             prompt: Some("context".into()),
             ..transcription_request()
+        },
+    ] {
+        assert!(vertex_transcription_request(&case).is_err(), "{case:?}");
+    }
+}
+
+// Audit 2026-12-12: gemini-transcribe-1 combines custom vocabulary with word
+// timestamps and diarization; gemini-3.5-transcribe keeps its restriction.
+#[test]
+fn transcribe_1_combines_vocabulary_with_word_timestamps() {
+    let request = GaiseTranscriptionRequest {
+        model: "gemini-transcribe-1".into(),
+        keyterms: vec!["oatmilk".into()],
+        diarize: true,
+        timestamps: Some(GaiseTimestampGranularity::Word),
+        ..transcription_request()
+    };
+    let body = vertex_transcription_request(&request).unwrap();
+    let config = &body["generationConfig"]["audioTranscriptionConfig"];
+    assert_eq!(config["customVocabulary"], json!(["oatmilk"]));
+    assert_eq!(config["wordTimestamp"], json!(true));
+    assert_eq!(config["diarization"], json!(true));
+
+    for case in [
+        GaiseTranscriptionRequest {
+            mode: Some(GaiseTranscriptionMode::Smart),
+            ..request.clone()
+        },
+        GaiseTranscriptionRequest {
+            model: "gemini-3.5-transcribe".into(),
+            ..request.clone()
         },
     ] {
         assert!(vertex_transcription_request(&case).is_err(), "{case:?}");

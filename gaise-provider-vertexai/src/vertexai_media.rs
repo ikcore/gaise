@@ -316,6 +316,41 @@ pub fn normalize_image_size(value: &str) -> Result<String, String> {
     }
 }
 
+/// Gemini Nano Banana 3 (GA on Vertex AI 2026-12-08) adds the `8K` tier and
+/// custom pixel dimensions, and has no `512` tier.
+fn is_nano_banana_3(model: &str) -> bool {
+    model
+        .to_ascii_lowercase()
+        .starts_with("gemini-nano-banana-3")
+}
+
+/// [`normalize_image_size`] with the model's own tiers: Gemini Nano Banana 3
+/// takes `1K`, `2K`, `4K`, `8K`, or custom `WIDTHxHEIGHT` pixel dimensions
+/// (about 512x512 to 2048x2048; the API checks the range); every other model
+/// keeps `512`, `1K`, `2K`, and `4K`.
+pub fn normalize_image_size_for(model: &str, value: &str) -> Result<String, String> {
+    if !is_nano_banana_3(model) {
+        return normalize_image_size(value);
+    }
+    let upper = value.trim().to_ascii_uppercase();
+    if matches!(upper.as_str(), "1K" | "2K" | "4K" | "8K") {
+        return Ok(upper);
+    }
+    let dimension = |side: &str| {
+        (1..=5).contains(&side.len())
+            && side.bytes().all(|b| b.is_ascii_digit())
+            && !side.starts_with('0')
+    };
+    match upper.split_once('X') {
+        Some((width, height)) if dimension(width) && dimension(height) => {
+            Ok(format!("{width}x{height}"))
+        }
+        _ => Err(format!(
+            "{model} image resolution must be 1K, 2K, 4K, 8K, or WIDTHxHEIGHT (got `{value}`)"
+        )),
+    }
+}
+
 /// Build the `generateContent` body for an image request: the prompt, then
 /// up to 14 input images, with `responseModalities: [TEXT, IMAGE]` and
 /// `imageConfig{aspectRatio, imageSize}`. Options the Nano Banana models
@@ -372,7 +407,10 @@ pub fn vertex_image_request(request: &GaiseImageRequest) -> Result<Value, String
         image_config.insert("aspectRatio".into(), json!(ratio));
     }
     if let Some(size) = request.resolution.as_deref() {
-        image_config.insert("imageSize".into(), json!(normalize_image_size(size)?));
+        image_config.insert(
+            "imageSize".into(),
+            json!(normalize_image_size_for(&request.model, size)?),
+        );
     }
 
     let mut generation_config = Map::new();
@@ -473,7 +511,8 @@ pub fn audio_format_mime(
 /// API rejects (SMART with diarization or word timestamps; custom vocabulary
 /// with word timestamps) and options it has no field for are errors. Unlike
 /// the Gemini API, custom vocabulary with diarization is allowed: the Vertex
-/// model card's own example combines them.
+/// model card's own example combines them. `gemini-transcribe-1`
+/// (2026-12) also combines custom vocabulary with word timestamps.
 pub fn vertex_transcription_request(request: &GaiseTranscriptionRequest) -> Result<Value, String> {
     request.validate()?;
     if request.prompt.is_some() {
@@ -508,10 +547,15 @@ pub fn vertex_transcription_request(request: &GaiseTranscriptionRequest) -> Resu
                 .into(),
         );
     }
-    if has_vocabulary && word_timestamps {
-        return Err(
-            "Gemini custom vocabulary (keyterms) cannot be combined with word timestamps".into(),
-        );
+    let vocabulary_with_timestamps = request
+        .model
+        .to_ascii_lowercase()
+        .starts_with("gemini-transcribe-");
+    if has_vocabulary && word_timestamps && !vocabulary_with_timestamps {
+        return Err(format!(
+            "{} custom vocabulary (keyterms) cannot be combined with word timestamps",
+            request.model
+        ));
     }
 
     let audio = request

@@ -328,6 +328,11 @@ fn responses_only_models_are_identified() {
         "gpt-6.2-sol-healthcare",
         "gpt-6-astra-healthcare",
         "gpt-6.1-sol-healthcare",
+        // Three more Healthcare configurations (changelog 2026-12-11), also
+        // `ResponsesOnlyModel`.
+        "gpt-6.3-astra-healthcare",
+        "gpt-6.1-terra-healthcare",
+        "gpt-6-luna-healthcare",
     ] {
         assert!(!openai_chat_rules(model).chat_supported, "{model}");
     }
@@ -413,6 +418,38 @@ fn gpt6_2_astra_and_sol_share_the_astra_profile() {
         assert!(json.get("temperature").is_none(), "{model}");
         assert!(json.get("top_p").is_none(), "{model}");
     }
+}
+
+#[test]
+fn gpt6_3_astra_shares_the_astra_profile() {
+    // Model page and reasoning guide (2026-12-11, audited 2026-12-12): Chat
+    // Completions and Responses, "GPT-6.3 Astra supports `low`, `medium`,
+    // `high`, `xhigh`, and `max`", no default published. OpenAI states no
+    // 6.3-specific sampling or Chat Completions tool rule; the migration
+    // guide says to keep most GPT-6.2 Astra settings, so the id keeps that
+    // profile: no sampling, tool conversations through Responses.
+    let model = "gpt-6.3-astra";
+    let rules = openai_chat_rules(model);
+    assert_eq!(rules, openai_chat_rules("gpt-6.2-astra"));
+    assert!(rules.chat_supported);
+    assert!(rules.sampling_never);
+    assert_eq!(
+        rules.effort_levels,
+        ["low", "medium", "high", "xhigh", "max"]
+    );
+    assert_eq!(rules.default_effort, None);
+    assert!(!gpt6_follows_gpt56_rules(model));
+    assert!(chat_tools_require_responses(model));
+    assert!(chat_tools_require_responses("ft:gpt-6.3-astra:acme::abc"));
+
+    for (given, sent) in [("none", "low"), ("minimal", "low"), ("max", "max")] {
+        let json = build(model, sink(Some(given)), false);
+        assert_eq!(json["reasoning_effort"], sent, "{given}");
+        assert!(json.get("temperature").is_none(), "{given}");
+        assert!(json.get("top_p").is_none(), "{given}");
+    }
+    let json = build(model, sink(None), false);
+    assert!(json.get("reasoning_effort").is_none());
 }
 
 #[test]
