@@ -53,7 +53,7 @@ Adapters return an error that names any field the provider cannot honour. They n
 | Provider | Endpoint | Notable rules |
 |---|---|---|
 | OpenAI | `POST /v1/audio/transcriptions` | **gpt-transcribe** takes `languages[]` and `keywords[]`. **gpt-4o-transcribe-diarize** is needed for diarization. **whisper-1** is needed for word and segment timestamps. Audio must be inline bytes, 25 MB at most. |
-| Gemini API / Vertex | `generateContent` with `audioTranscriptionConfig` (`gemini-3.5-transcribe`) | Custom vocabulary cannot be combined with timestamps. On the Gemini API it also cannot be combined with diarization. Smart mode cannot be combined with diarization or timestamps. |
+| Gemini API / Vertex | `generateContent` with `audioTranscriptionConfig` (`gemini-transcribe-1`, `gemini-3.5-transcribe`) | On `gemini-3.5-transcribe`, custom vocabulary cannot be combined with timestamps, and on the Gemini API it also cannot be combined with diarization; `gemini-transcribe-1` combines all three. Smart mode cannot be combined with diarization or timestamps. |
 | ElevenLabs | `POST /v1/speech-to-text` (`scribe_v3`, `scribe_v2`, `scribe_v2_medical`) | Up to 32 speakers, word or character timestamps, audio events, multichannel. |
 | xAI | `POST /v1/stt` (`grok-voice-transcribe-2.0`) | Diarization, word timestamps, keyterms, multichannel, raw pcm/mulaw/alaw. |
 
@@ -99,7 +99,7 @@ Over HTTP, `GET /v1/transcriptions/live` works like this:
 - `images`: input images. Supplying any makes the request an edit, or a reference-guided generation.
 - `mask` and `n`.
 - `size`: exact `WxH`, for OpenAI.
-- `aspect_ratio` and `resolution` (`512`, `1K`, `1.5K`, `2K`, `4K`).
+- `aspect_ratio` and `resolution` (`512`, `1K`, `1.5K`, `2K`, `4K`; `8K` on `gemini-nano-banana-3`, which on Vertex AI also takes `WIDTHxHEIGHT`).
 - `quality`, `output_format` (a MIME type), `negative_prompt` and `seed`.
 
 **`GaiseImageResponse` fields:**

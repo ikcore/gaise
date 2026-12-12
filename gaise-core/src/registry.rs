@@ -1425,7 +1425,8 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         let glm_5_4 = registry.find("bedrock", "zai.glm-5.4").unwrap();
         assert_eq!(
             glm_5_4.reasoning_values.as_deref(),
-            Some(&["low", "high", "highest"].map(String::from)[..])
+            Some(&["low", "high", "max"].map(String::from)[..]),
+            "AWS corrected the card on 2026-12-09 (it first listed highest)"
         );
         assert!(glm_5_4.capabilities.iter().any(|c| c == "video_input"));
         assert_eq!(
@@ -1462,6 +1463,115 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
             find("xai", "grok-4.20-multi-agent-experimental-beta-latest"),
             "grok-4.20-multi-agent-0309"
         );
+        // Audit 2026-12-12: GPT-6.3 Astra (OpenAI and Bedrock), three more
+        // Healthcare configurations, Nano Banana 3, Gemini Transcribe 1,
+        // Vertex Gemini 4 Live Translate and Robotics ER 2 Streaming, and
+        // ElevenLabs Voice Changer v2.
+        for id in [
+            "gpt-6.3-astra",
+            "gpt-6.3-astra-healthcare",
+            "gpt-6.1-terra-healthcare",
+            "gpt-6-luna-healthcare",
+        ] {
+            assert_eq!(find("openai", id), id, "{id}");
+        }
+        assert_eq!(find("openai", "gpt-6.2-astra"), "gpt-6.2-astra");
+        assert_eq!(find("openai", "gpt-6.1-terra"), "gpt-6.1-terra");
+        assert_eq!(find("openai", "gpt-6-luna"), "gpt-6-luna");
+        assert_eq!(
+            registry
+                .find("openai", "gpt-6.3-astra")
+                .unwrap()
+                .reasoning_values
+                .as_deref(),
+            Some(&["low", "medium", "high", "xhigh", "max"].map(String::from)[..])
+        );
+        for id in [
+            "gpt-5",
+            "gpt-5-mini",
+            "gpt-5-nano",
+            "gpt-5-pro",
+            "o3",
+            "o3-pro",
+        ] {
+            assert_eq!(
+                registry.find("openai", id).unwrap().status,
+                "retired",
+                "{id} shut down on 2026-12-11"
+            );
+        }
+        for id in [
+            "gemini-nano-banana-3",
+            "gemini-nano-banana-2.1",
+            "gemini-transcribe-1",
+            "gemini-transcribe-live-1",
+            "gemini-3.5-transcribe",
+        ] {
+            assert_eq!(find("gemini", id), id, "{id}");
+        }
+        assert_eq!(
+            find("gemini", "gemini-3.5-transcribe-live"),
+            "gemini-3.5-transcribe"
+        );
+        for id in [
+            "gemini-nano-banana-3",
+            "gemini-nano-banana-2.1",
+            "gemini-4-live-translate",
+            "gemini-3.5-live-translate-preview",
+            "gemini-transcribe-1",
+            "gemini-robotics-er-2-streaming-preview",
+            "gemini-robotics-er-2-preview",
+        ] {
+            assert_eq!(find("vertexai", id), id, "{id}");
+        }
+        assert_eq!(
+            find("vertexai", "gemini-transcribe-live-1"),
+            "gemini-transcribe-1"
+        );
+        for id in [
+            "openai.gpt-6.3-astra",
+            "us.openai.gpt-6.3-astra",
+            "global.openai.gpt-6.3-astra",
+        ] {
+            assert_eq!(find("bedrock", id), "openai.gpt-6.3-astra", "{id}");
+        }
+        assert_eq!(
+            find("bedrock", "us.openai.gpt-6.2-astra"),
+            "openai.gpt-6.2-astra"
+        );
+        for id in [
+            "stability.sd3-5-large-v1:0",
+            "stability.stable-image-ultra-v1:1",
+            "stability.stable-image-core-v1:1",
+            "moonshotai.kimi-k2.5",
+            "zai.glm-5",
+        ] {
+            assert_eq!(
+                registry.find("bedrock", id).unwrap().status,
+                "legacy",
+                "{id}"
+            );
+        }
+        assert_eq!(
+            find("elevenlabs", "eleven_voice_changer_v2"),
+            "eleven_voice_changer_v2"
+        );
+        for id in [
+            "eleven_multilingual_sts_v2",
+            "eleven_english_sts_v2",
+            "eleven_voice_changer_v1_multilingual",
+            "eleven_voice_changer_v1_english",
+        ] {
+            assert_eq!(find("elevenlabs", id), "eleven_multilingual_sts_v2", "{id}");
+        }
+        for id in [
+            "grok-4.20-beta-latest-non-reasoning",
+            "grok-4.20-experimental-beta-0304-non-reasoning",
+            "grok-4.20-experimental-beta-non-reasoning-latest",
+            "grok-4.20-beta-0309-non-reasoning",
+        ] {
+            assert_eq!(find("xai", id), "grok-4.20-0309-non-reasoning", "{id}");
+        }
         // xAI, added 2026-10-17.
         assert_eq!(find("xai", "grok-4.7"), "grok-4.7");
         assert_eq!(find("xai", "grok-4.6"), "grok-4.6");
