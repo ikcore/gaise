@@ -587,3 +587,85 @@ fn gemini_4_neon_accepts_xhigh_like_hydrogen() {
     assert!(thinking.thinking_budget.is_none());
     assert_eq!(thinking.thinking_level.as_deref(), Some("HIGH"));
 }
+
+#[test]
+fn gemini_helium_takes_minimal_through_xhigh_and_no_sampling() {
+    // Gemini Helium (GA 2026-12-18; audited 2026-12-20) carries no version
+    // number. The thinking pages list MINIMAL, LOW, MEDIUM, HIGH (default),
+    // XHIGH; thinking_budget is deprecated (400 on Vertex AI) and sampling is
+    // ignored. Before 5.16.0 the id fell through to the unknown-family path,
+    // which sent sampling and a raw thinkingBudget.
+    use gaise_provider_gemini::gemini_client::{
+        model_uses_fixed_sampling, model_uses_thinking_level, thinking_levels_for,
+    };
+    for model in ["gemini-helium", "models/gemini-helium"] {
+        assert!(model_uses_thinking_level(model), "{model}");
+        assert!(model_uses_fixed_sampling(model), "{model}");
+        assert_eq!(
+            thinking_levels_for(model),
+            ["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"],
+            "{model}"
+        );
+    }
+    for (effort, level) in [
+        ("none", "MINIMAL"),
+        ("minimal", "MINIMAL"),
+        ("low", "LOW"),
+        ("medium", "MEDIUM"),
+        ("high", "HIGH"),
+        ("xhigh", "XHIGH"),
+        ("max", "XHIGH"),
+    ] {
+        let cfg = build("gemini-helium", sink(Some(effort), None));
+        assert!(
+            cfg.temperature.is_none() && cfg.top_p.is_none() && cfg.top_k.is_none(),
+            "{effort}"
+        );
+        let thinking = cfg.thinking_config.expect("thinking config");
+        assert_eq!(thinking.thinking_level.as_deref(), Some(level), "{effort}");
+        assert!(thinking.thinking_budget.is_none(), "{effort}");
+    }
+    // A token budget maps to a level, never to thinkingBudget.
+    let cfg = build("gemini-helium", sink(None, Some(30_000)));
+    let thinking = cfg.thinking_config.expect("thinking config");
+    assert!(thinking.thinking_budget.is_none());
+    assert_eq!(thinking.thinking_level.as_deref(), Some("HIGH"));
+}
+
+#[test]
+fn gemini_live_1_follows_gemini_4_live() {
+    // Gemini Live 1 (GA 2026-12-16; Live thinking page audited 2026-12-20):
+    // "omit thinking_level or set MINIMAL" for fast mode, LOW / MEDIUM / HIGH
+    // for background reasoning; thinking_budget and XHIGH are rejected. The
+    // id carries no version number, so before 5.16.0 the live transport sent
+    // thinking_budget. gemini-live-duplex-1 has no GAISe transport and is not
+    // matched.
+    use gaise_provider_gemini::gemini_client::{
+        model_uses_thinking_level, normalize_thinking_level, thinking_levels_for,
+    };
+    for model in ["gemini-live-1", "models/gemini-live-1"] {
+        assert!(model_uses_thinking_level(model), "{model}");
+        assert_eq!(
+            thinking_levels_for(model),
+            ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+            "{model}"
+        );
+    }
+    for (effort, level) in [
+        ("none", "MINIMAL"),
+        ("minimal", "MINIMAL"),
+        ("high", "HIGH"),
+        ("xhigh", "HIGH"),
+        ("max", "HIGH"),
+    ] {
+        assert_eq!(
+            normalize_thinking_level("gemini-live-1", effort).as_deref(),
+            Some(level),
+            "{effort}"
+        );
+    }
+    assert!(!model_uses_thinking_level("gemini-live-duplex-1"));
+    assert!(!model_uses_thinking_level(
+        "gemini-live-2.5-flash-native-audio"
+    ));
+}

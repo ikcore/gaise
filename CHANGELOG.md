@@ -8,6 +8,64 @@ change, or an additive adapter feature is a minor release; a change to a public
 contract (removed or renamed items, new required fields, changed serialization)
 is a major release.
 
+## [5.16.0] - 2026-12-20
+
+Model audit of every provider. All changes are additive. No model id was
+removed, and the only alias change follows TypeSafe's own `jev-preview` move.
+Request shapes change only for ids that did not exist before (`gemini-helium`,
+`gemini-live-1`, `mistral-5-*`, `muse-glimmer-1.5`), plus the xAI retry wait,
+which now follows xAI's documented `retry-after` guidance.
+
+### Added
+- Gemini API and Vertex AI `gemini-helium` (Gemini Helium, GA 2026-12-18,
+  succeeds Gemini 4 Hydrogen): 1,048,576 context, 65,536 output tokens per
+  request, thinking levels `minimal`, `low`, `medium`, `high`, `xhigh`. The id
+  has no version number, so both adapters now match it by name: they send
+  `thinkingLevel` (never `thinkingBudget`, which returns 400 on Vertex AI) and
+  omit sampling. Before this, the id fell through to the unknown-family path.
+- Gemini API `gemini-live-1` (Gemini Live 1, GA 2026-12-16): the Live
+  transport sends it the Gemini 4 Live controls (`MINIMAL` to `HIGH`, no
+  `thinking_budget`). It is now the published replacement for
+  `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`,
+  `gemini-3.1-flash-live-preview`, and
+  `gemini-2.5-flash-native-audio-preview-12-2025`.
+- Gemini API `gemini-decision-2` (2026-12-15), which works through the
+  existing Gemini Decisions mapping, and `gemini-live-duplex-1` (catalogued;
+  Live Interactions API only, no GAISe transport).
+- Vertex AI `gemini-helium` (short-term availability, global and us endpoints)
+  and `gemini-decision-2` (Preview; catalogued, because the Vertex adapter has
+  no Decisions route).
+- OpenAI `gpt-live-1.2` (GPT-Live 1.2, 2026-12-18; catalogued, Live API only):
+  live video input over WebRTC, ten new voices, and `speech_eagerness`.
+- TypeSafe `jev-1.16.0` (Jev 1.16, 2026-12-16), TypeSafe's first long-term
+  support (LTSafe) model. The TypeSafe README documents the US-only endpoint
+  `https://api.us.typesafe.ai`.
+- ElevenLabs `eleven_ttv_v4` (Voice Design v4; catalogued).
+- Ollama `mistral-5-flash`, `mistral-5-nano` (think levels `low`, `high`,
+  `max`), and `muse-glimmer-1.5` (think levels `low`, `medium`, `high`,
+  `xhigh`), which now get level strings instead of the boolean toggle; the
+  decision models `nemotron-3.5-decision`, `clef-2`, and `d3.1-nano`;
+  `molmoweb2`; and `embeddinggemma-biomed`.
+
+### Changed
+- xAI: a 429 or 5xx with a `retry-after` header now waits that many seconds
+  (capped at 60) before the next attempt, as xAI's new ramp limits
+  (429 `slow_down`) ask. Without the header the 400 ms / 800 ms / 1.6 s
+  backoff is unchanged.
+- TypeSafe: `jev-preview` now resolves to the `jev-1.16.0` row, because
+  TypeSafe moved the alias to Jev 1.16 on 2026-12-16. `jev-latest` stays on
+  Jev 1.14, and Jev 1.14 and 1.13 are not deprecated.
+- Gemini API: `gemini-3.1-flash-tts-preview` now shuts down on 2027-01-30
+  (was 2026-12-18).
+- Vertex AI: `gemini-live-2.5-flash-native-audio` now retires on 2027-03-31
+  (was 2026-12-13).
+- Bedrock: Claude Opus 5.5, Sonnet 5.5, and Haiku 5.5 notes record the new
+  In-Region (bare id) Regions and the Haiku 5.5 `in.` profile; the Ergo-1.0
+  note records that its reasoning effort is fixed.
+- Registry notes for every provider record the 2026-12-20 audit, including the
+  Claude API's move to P-384 TLS certificates (TLS 1.3 to be required later)
+  and xAI audio watermarking. The audit agent's Vertex AI URLs are updated.
+
 ## [5.15.0] - 2026-12-12
 
 Model audit of every provider. All changes are additive. No model id or alias
@@ -855,6 +913,7 @@ request rules in advance.
   ElevenLabs speech, standardized embeddings, the model limits matrix
   (`/v1/models/limits`), and the wiki.
 
+[5.16.0]: https://github.com/ikcore/gaise/pull/38
 [5.15.0]: https://github.com/ikcore/gaise/pull/37
 [5.14.0]: https://github.com/ikcore/gaise/pull/36
 [5.13.1]: https://github.com/ikcore/gaise/pull/35

@@ -282,6 +282,8 @@ Ephemeral client secrets (`POST /v1/realtime/client_secrets`), Opus/G.711 codecs
 - Video: `n` > 1, negative prompts, and seeds are rejected. `keyframes`, `reference_audios`, Files API inputs, and `storage_options` are reachable only through `provider_options`.
 - Speech to text: `prompt`, `temperature`, and `max_speakers` are rejected. Streaming sessions reject `GaiseCommitStrategy::Manual`, because xAI always endpoints on silence (`Commit` still sends `finalize`).
 - Deferred completions, `service_tier`, `search_parameters`, and the Batch API are not sent.
+- Retries: 429 and 5xx responses are retried up to four attempts in total. Since 5.16.0 a `retry-after` header (sent with xAI's ramp-limit 429 `slow_down`) sets the wait, capped at 60 seconds; otherwise the backoff is 400 ms, 800 ms, then 1.6 s. The Batch API, which ramp limits do not apply to, is not used.
+- The `x-watermark` response header (text watermarking, opt-in per model) is not read.
 
 ## Tests
 

@@ -103,7 +103,7 @@ Mapped by [`map_content_parts`](../gaise-provider-openai/src/openai_client.rs#L1
 | Reasoning families | none | No allowlist: `reasoning_effort` is sent whenever configured. The catalog heuristics in [`classify_openai_model_id`](../gaise-provider-openai/src/contracts/catalog.rs#L53) recognize `gpt-`, `chatgpt-`, `o1`/`o3`/`o4`, `codex` as Chat but do not gate request fields |
 | Fixed-sampling models | none | `temperature`/`top_p` are never suppressed per model |
 
-### Parameter compatibility (audited 2026-12-12)
+### Parameter compatibility (audited 2026-12-20)
 
 [`openai_chat_rules`](../gaise-provider-openai/src/openai_client.rs) drives per-family filtering before a Chat Completions request is serialized; [`tests/parameter_matrix_tests.rs`](../gaise-provider-openai/tests/parameter_matrix_tests.rs) pins every row.
 
@@ -286,7 +286,7 @@ Tests: [`catalog.rs#L167-L283`](../gaise-provider-openai/src/contracts/catalog.r
 
 ## Models
 
-From `model-registry.toml` (audited 2026-12-12). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
+From `model-registry.toml` (audited 2026-12-20). Status is the registry string; dates are `shutdown_date` / `retirement_not_before`.
 
 | Model | Aliases | Status | Dates | Input | Output | Operations | Reasoning values | GAISe support | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -335,6 +335,7 @@ From `model-registry.toml` (audited 2026-12-12). Status is the registry string; 
 | `gpt-image-2.6-flare` | — | `active` | — | image | image | image_generation | — | generate_images: POST /v1/images/generations, or the JSON /v1/images/edits body when input images are given; complexity, SVG and GIF output, and markup edits are not mapped | Released 2026-11-04 (default snapshot gpt-image-2.6-flare; no dated snapshot); the fast GPT Image 2.6 model. Images API generations and edit… |
 | `gpt-live-1` | — | `deprecated` | shutdown 2027-06-01 | text, audio | text, audio | — | — | not supported: the Live API (wss://api.openai.com/v1/live/sessions) has its own session.start / session.input_audio.append / delegation event vocabulary; Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Full-duplex voice model, generally available 2026-09-10. Delegates reasoning and tools to a backend Responses model (session.delegation.type… |
 | `gpt-live-1.1` | — | `active` | — | text, audio | text, audio | — | — | not supported: Live API only (wss://api.openai.com/v1/live/sessions); Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Released 2026-11-19 (default snapshot gpt-live-1.1); improves pronunciation, accent consistency, and multilingual transcription over gpt-liv… |
+| `gpt-live-1.2` | — | `active` | — | text, audio, video | text, audio | — | — | not supported: Live API only (wss://api.openai.com/v1/live/sessions); Chat Completions, Responses, and Realtime are not supported for this model (the instruct and live clients fail fast) | Released 2026-12-18 (changelog; no other snapshot or alias). Full-duplex voice model with live video input: camera video joins the WebRTC of… |
 | `gpt-5.6-cyber` | — | `limited_availability` | — | text, image | text | — | supported | not reachable: Responses API only, Daybreak program approval required | Daybreak Red model (2026-08-12). 400K context (not the 1.05M of the GPT-5.6 family); 272K max input. The instruct client fails fast. |
 | `gpt-6-cyber` | — | `limited_availability` | — | text, image | text | — | supported | not reachable: Daybreak Red access plus model approval required, and requests carry access_programs.cyber, which GAISe does not send; the instruct client fails fast | Released 2026-11-05 for vulnerability investigation, reproduction in authorized test environments, and fix verification. Chat Completions an… |
 | `gpt-5.5-cyber-preview` | — | `deprecated` | shutdown 2027-02-01 | text | text | — | supported | not reachable: Daybreak cyber model; the instruct client fails fast | Deprecated 2026-11-05 (deprecations page), removal 2027-02-01; migrate to gpt-5.6-cyber, or gpt-6-cyber with approval. Replacement `gpt-5.6-cyber or gpt-6-cyber`. |

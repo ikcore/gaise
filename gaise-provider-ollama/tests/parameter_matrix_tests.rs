@@ -348,3 +348,52 @@ fn qwen4_takes_levels_and_its_neighbours_keep_booleans() {
         );
     }
 }
+
+#[test]
+fn mistral_5_and_muse_glimmer_1_5_take_levels_and_glimmer_1_0_keeps_booleans() {
+    // Mistral 5 Flash / Nano (Ollama v0.40.25, 2026-12-19): low, high
+    // (default), max; Muse Glimmer 1.5 (same release): low, medium, high,
+    // xhigh. Before 5.16.0 both fell through to the boolean toggle.
+    for model in ["mistral-5-flash:latest", "mistral-5-nano"] {
+        for (effort, expected) in [
+            ("low", "low"),
+            ("medium", "high"),
+            ("high", "high"),
+            ("xhigh", "max"),
+            ("max", "max"),
+        ] {
+            assert_eq!(
+                think(model, Some(effort), None),
+                Some(expected.into()),
+                "{model} {effort}"
+            );
+        }
+        assert_eq!(think(model, None, Some(4096)), Some("high".into()));
+    }
+    for (effort, expected) in [
+        ("minimal", "low"),
+        ("low", "low"),
+        ("medium", "medium"),
+        ("high", "high"),
+        ("xhigh", "xhigh"),
+        ("max", "xhigh"),
+    ] {
+        assert_eq!(
+            think("muse-glimmer-1.5:30b", Some(effort), None),
+            Some(expected.into()),
+            "{effort}"
+        );
+    }
+    assert_eq!(
+        think("muse-glimmer-1.5", Some("none"), None),
+        Some(false.into())
+    );
+    // Muse Glimmer 1.0 and the older Mistral families keep the boolean form.
+    for model in ["muse-glimmer:latest", "mistral-small3.2:24b", "mistral:7b"] {
+        assert_eq!(
+            think(model, Some("low"), None),
+            Some(true.into()),
+            "{model}"
+        );
+    }
+}
