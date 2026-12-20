@@ -1,5 +1,5 @@
-//! Gemini Decisions API (`POST /v1beta/decisions`, released 2026-11-11,
-//! `gemini-decision-1`, Gemini Developer API only) mapping for
+//! Gemini Decisions API (`POST /v1beta/decisions`, released 2026-11-11;
+//! `gemini-decision-1`, and `gemini-decision-2` since 2026-12-15) mapping for
 //! [`GaiseClient::decision`](gaise_core::GaiseClient::decision).
 //!
 //! Source (audited 2026-11-25): https://aistudio.google.com/docs/decisions-api

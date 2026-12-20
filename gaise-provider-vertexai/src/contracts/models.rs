@@ -198,12 +198,14 @@ pub fn model_uses_thinking_level(model: &str) -> bool {
     gemini_major_version(model).is_some_and(|major| major >= 3)
         || is_nano_banana(model)
         || is_robotics_er_2(model)
+        || is_helium(model)
 }
 
 pub fn model_uses_fixed_sampling(model: &str) -> bool {
     gemini_major_version(model).is_some_and(|major| major >= 3)
         || is_nano_banana(model)
         || is_robotics_er_2(model)
+        || is_helium(model)
 }
 
 /// `gemini-robotics-er-2-preview` and `gemini-robotics-er-2-streaming-preview`
@@ -217,6 +219,17 @@ fn is_robotics_er_2(model: &str) -> bool {
     model
         .to_ascii_lowercase()
         .starts_with("gemini-robotics-er-2")
+}
+
+/// `gemini-helium` (GA 2026-12-18) carries no version number, so
+/// [`gemini_major_version`] cannot classify it. The Vertex model page lists
+/// thinkingLevel MINIMAL, LOW, MEDIUM, HIGH (default), XHIGH, says
+/// `thinking_budget` returns 400, and ignores temperature, top_p, and top_k.
+pub(crate) fn is_helium(model: &str) -> bool {
+    let m = model.to_ascii_lowercase();
+    m.strip_prefix("models/")
+        .unwrap_or(&m)
+        .starts_with("gemini-helium")
 }
 
 /// `gemini-nano-banana-2.1` (GA 2026-10-06) is a Gemini 3-generation image
@@ -254,6 +267,7 @@ const LEVELS_IMAGE: &[&str] = &["MINIMAL", "HIGH"];
 const LEVELS_NO_LOW: &[&str] = &["MINIMAL", "MEDIUM", "HIGH"];
 const LEVELS_HIGH_ONLY: &[&str] = &["HIGH"];
 const LEVELS_WITH_XHIGH: &[&str] = &["LOW", "MEDIUM", "HIGH", "XHIGH"];
+const LEVELS_HELIUM: &[&str] = &["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"];
 
 /// Gemini 4 Hydrogen (GA 2026-11-12) and Gemini 4 Neon (GA 2026-11-18) add a
 /// fourth level: the Gemini API and Vertex AI thinking pages list LOW, MEDIUM,
@@ -289,6 +303,8 @@ pub fn thinking_levels_for(model: &str) -> &'static [&'static str] {
         LEVELS_NO_LOW
     } else if m.contains("-image") {
         LEVELS_IMAGE
+    } else if is_helium(&m) {
+        LEVELS_HELIUM
     } else if gemini_4_accepts_xhigh(&m) {
         LEVELS_WITH_XHIGH
     } else if gemini_3_minor_without_minimal(&m)

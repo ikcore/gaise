@@ -27,7 +27,7 @@ const PROVIDERS: [(&str, &str, &str); 9] = [
     (
         "typesafe",
         "TypeSafe AI",
-        "Typed decisions through `decision` using `typesafe::jev`, mapped to upstream `jev-latest`, or `typesafe::jev-1.14.0` (`jev-preview`). Both accept PNG/JPEG images through `decision_with_images`. See the [provider guide](../gaise-provider-typesafe/README.md).",
+        "Typed decisions through `decision` using `typesafe::jev`, mapped to upstream `jev-latest`, `typesafe::jev-1.14.0`, or `typesafe::jev-1.16.0` (`jev-preview`). All accept PNG/JPEG images through `decision_with_images`. See the [provider guide](../gaise-provider-typesafe/README.md).",
     ),
 ];
 

@@ -514,6 +514,24 @@ fn is_transient_status(status: reqwest::StatusCode) -> bool {
     status.as_u16() == 429 || status.is_server_error()
 }
 
+/// Longest `retry-after` wait honoured before the next attempt.
+const MAX_RETRY_AFTER_SECS: u64 = 60;
+
+/// Delay before the next attempt. A `retry-after` header in seconds wins
+/// (xAI ramp limits answer 429 `slow_down` with one and ask callers to
+/// wait at least that long), capped at [`MAX_RETRY_AFTER_SECS`]; otherwise
+/// exponential backoff from 400 ms.
+fn retry_delay(attempt: u32, response: Option<&reqwest::Response>) -> std::time::Duration {
+    let header = response
+        .and_then(|r| r.headers().get(reqwest::header::RETRY_AFTER))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<u64>().ok());
+    match header {
+        Some(secs) => std::time::Duration::from_secs(secs.min(MAX_RETRY_AFTER_SECS)),
+        None => std::time::Duration::from_millis(400u64 * (1u64 << (attempt - 1))),
+    }
+}
+
 pub struct GaiseClientXai {
     api_url: String,
     api_key: String,
@@ -549,10 +567,10 @@ impl GaiseClientXai {
             if !retryable || attempt >= MAX_ATTEMPTS {
                 return outcome.map_err(Into::into);
             }
+            let delay = retry_delay(attempt, outcome.as_ref().ok());
             if let Ok(resp) = outcome {
                 let _ = resp.bytes().await;
             }
-            let delay = std::time::Duration::from_millis(400u64 * (1u64 << (attempt - 1)));
             tokio::time::sleep(delay).await;
         }
     }
@@ -634,10 +652,10 @@ impl GaiseClientXai {
             if !retryable || attempt >= MAX_ATTEMPTS {
                 return Self::check(outcome?).await;
             }
+            let delay = retry_delay(attempt, outcome.as_ref().ok());
             if let Ok(resp) = outcome {
                 let _ = resp.bytes().await;
             }
-            let delay = std::time::Duration::from_millis(400u64 * (1u64 << (attempt - 1)));
             tokio::time::sleep(delay).await;
         }
     }

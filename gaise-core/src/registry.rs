@@ -1038,8 +1038,8 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
         assert_eq!(find("typesafe", "jev-1.13.0"), "jev");
         assert_eq!(
             find("typesafe", "jev-preview"),
-            "jev-1.14.0",
-            "jev-preview moved to Jev 1.14 on 2026-10-14"
+            "jev-1.16.0",
+            "jev-preview moved to Jev 1.14 on 2026-10-14 and to Jev 1.16 on 2026-12-16"
         );
         assert_eq!(find("typesafe", "jev-1.14.0"), "jev-1.14.0");
         for id in ["jev", "jev-1.14.0"] {
@@ -1331,7 +1331,7 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
                 "gemini-2.5-flash-native-audio-preview-12-2025",
                 "2027-03-31",
             ),
-            ("gemini-3.1-flash-tts-preview", "2026-12-18"),
+            ("gemini-3.1-flash-tts-preview", "2027-01-30"),
         ] {
             assert_eq!(
                 registry
@@ -1571,6 +1571,74 @@ capabilities = ["text", "reasoning", "streaming", "tools"]
             "grok-4.20-beta-0309-non-reasoning",
         ] {
             assert_eq!(find("xai", id), "grok-4.20-0309-non-reasoning", "{id}");
+        }
+        // Audit 2026-12-20: Gemini Helium, Live 1, Live Duplex 1, and
+        // Decision 2; Vertex Helium and Decision 2; GPT-Live 1.2; Jev 1.16;
+        // Voice Design v4; and new Ollama families.
+        for id in [
+            "gemini-helium",
+            "gemini-live-1",
+            "gemini-live-duplex-1",
+            "gemini-decision-2",
+        ] {
+            assert_eq!(find("gemini", id), id, "{id}");
+        }
+        assert_eq!(
+            registry
+                .find("gemini", "gemini-helium")
+                .unwrap()
+                .reasoning_values
+                .as_deref(),
+            Some(&["minimal", "low", "medium", "high", "xhigh"].map(String::from)[..])
+        );
+        for id in [
+            "gemini-3.8-live",
+            "gemini-3.8-live-extended-thinking",
+            "gemini-3.1-flash-live-preview",
+            "gemini-2.5-flash-native-audio-preview-12-2025",
+        ] {
+            assert_eq!(
+                registry.find("gemini", id).unwrap().replacement.as_deref(),
+                Some("gemini-live-1"),
+                "{id}"
+            );
+        }
+        assert_eq!(
+            registry
+                .find("gemini", "gemini-3.1-flash-tts-preview")
+                .unwrap()
+                .shutdown_date
+                .as_deref(),
+            Some("2027-01-30")
+        );
+        for id in ["gemini-helium", "gemini-decision-2"] {
+            assert_eq!(find("vertexai", id), id, "{id}");
+        }
+        assert!(registry.find("vertexai", "gemini-live-1").is_none());
+        assert_eq!(
+            registry
+                .find("vertexai", "gemini-live-2.5-flash-native-audio")
+                .unwrap()
+                .shutdown_date
+                .as_deref(),
+            Some("2027-03-31")
+        );
+        assert_eq!(find("openai", "gpt-live-1.2"), "gpt-live-1.2");
+        assert_eq!(find("typesafe", "jev-1.16.0"), "jev-1.16.0");
+        assert_eq!(find("elevenlabs", "eleven_ttv_v4"), "eleven_ttv_v4");
+        for (id, family) in [
+            ("mistral-5-flash:latest", "mistral-5-flash:*"),
+            ("mistral-5-nano", "mistral-5-nano:*"),
+            ("muse-glimmer-1.5:30b", "muse-glimmer-1.5:*"),
+            ("muse-glimmer:latest", "muse-glimmer:*"),
+            ("molmoweb2:9b", "molmoweb2:*"),
+            ("nemotron-3.5-decision", "nemotron-3.5-decision:*"),
+            ("clef-2:cloud", "clef-2:*"),
+            ("clef:cloud", "clef:*"),
+            ("d3.1-nano", "d3.1-nano:*"),
+            ("embeddinggemma-biomed:740m", "embeddinggemma-biomed:*"),
+        ] {
+            assert_eq!(find("ollama", id), family, "{id}");
         }
         // xAI, added 2026-10-17.
         assert_eq!(find("xai", "grok-4.7"), "grok-4.7");

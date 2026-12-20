@@ -247,6 +247,13 @@ pub fn ollama_embed_request(
 /// - Qwen 4 (local, Ollama v0.40.21, 2026-12-04): the library page documents
 ///   `xhigh`, `high` (default), `low`, and off; v0.40.22 stops accepting the
 ///   `medium` and `max` aliases, so they clamp to `high` and `xhigh`.
+/// - Mistral 5 Flash and Nano (local, Ollama v0.40.25, 2026-12-19): the
+///   library readme and the NemoChonk renderer document `low`, `high`
+///   (default), and `max`; the model always reasons, and `false` falls back
+///   to the lowest level.
+/// - Muse Glimmer 1.5 (local, Ollama v0.40.25, 2026-12-19): the readme and
+///   renderer document `low`, `medium`, `high`, and `xhigh` (default
+///   `xhigh`). Muse Glimmer 1.0 keeps the boolean toggle.
 pub fn ollama_think_levels(model: &str) -> Option<&'static [&'static str]> {
     let m = model.to_ascii_lowercase();
     if m.contains("gpt-oss") {
@@ -259,6 +266,10 @@ pub fn ollama_think_levels(model: &str) -> Option<&'static [&'static str]> {
         Some(&["low", "medium", "high", "max"])
     } else if m.starts_with("qwen4") {
         Some(&["low", "high", "xhigh"])
+    } else if m.starts_with("mistral-5") {
+        Some(&["low", "high", "max"])
+    } else if m.starts_with("muse-glimmer-1.5") {
+        Some(&["low", "medium", "high", "xhigh"])
     } else {
         None
     }
@@ -288,7 +299,7 @@ pub fn ollama_think(
         _ if tokens == 0 => OllamaThink::Enabled(false),
         // A token budget has no level equivalent; use the family's middle
         // level (`medium` for GPT-OSS, `high` for GLM 5.3, Granite 4.2,
-        // Inkling 2 Small, and Qwen 4).
+        // Inkling 2 Small, Qwen 4, Mistral 5, and Muse Glimmer 1.5).
         Some(levels) => OllamaThink::Level(levels[levels.len() / 2].into()),
         None => OllamaThink::Enabled(true),
     })

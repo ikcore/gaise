@@ -255,6 +255,44 @@ async fn non_chat_models_fail_fast_without_http() {
 }
 
 #[tokio::test]
+async fn ramp_limit_429_waits_for_retry_after() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let calls = Arc::new(AtomicU32::new(0));
+    let counter = calls.clone();
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move || {
+            let counter = counter.clone();
+            async move {
+                use axum::response::IntoResponse;
+                if counter.fetch_add(1, Ordering::SeqCst) == 0 {
+                    return (
+                        axum::http::StatusCode::TOO_MANY_REQUESTS,
+                        [("retry-after", "1")],
+                        json!({"code": "slow_down", "error": "ramp limit"}).to_string(),
+                    )
+                        .into_response();
+                }
+                json!({"id": "c2", "object": "chat.completion", "created": 1, "model": "grok-4.7",
+                    "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
+                .to_string()
+                .into_response()
+            }
+        }),
+    );
+    let (client, task) = server(app).await;
+    let started = std::time::Instant::now();
+    let response = client.instruct(&user("hi")).await.unwrap();
+    assert_eq!(response.external_id.as_deref(), Some("c2"));
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    // The default first backoff is 400 ms; retry-after: 1 must win.
+    assert!(started.elapsed() >= std::time::Duration::from_millis(950));
+    task.abort();
+}
+
+#[tokio::test]
 async fn speech_returns_raw_audio_and_timestamped_json() {
     let app = Router::new().route(
         "/v1/tts",

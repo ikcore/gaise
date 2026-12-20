@@ -170,9 +170,15 @@ streaming, embeddings, tool calling, and live audio are not implemented for this
 provider. Give it text, structured context, or PNG/JPEG images; audio and video
 are not accepted.
 
-`typesafe::jev` is TypeSafe's stable `jev-latest` (Jev 1.13). Jev 1.14, released
-2026-10-14, is reachable as `typesafe::jev-1.14.0` or `typesafe::jev-preview`;
-any other id is sent upstream unchanged.
+`typesafe::jev` is TypeSafe's stable `jev-latest` (Jev 1.14 since 2026-10-29).
+Jev 1.14 can be pinned as `typesafe::jev-1.14.0` and Jev 1.13 as
+`typesafe::jev-1.13.0`. Jev 1.16, released 2026-12-16 and TypeSafe's first
+long-term-support (LTSafe) model, is reachable as `typesafe::jev-1.16.0` or
+`typesafe::jev-preview`; any other id is sent upstream unchanged.
+
+For US-only processing, pass `https://api.us.typesafe.ai` as the base URL to
+`GaiseClientTypeSafe::new`; the path and body are the same, and TypeSafe bills
+that endpoint at 1.1 times the model rate.
 
 ### Images
 
@@ -227,8 +233,8 @@ are returned without retrying. There is no Decision streaming endpoint.
 
 ```toml
 [dependencies]
-gaise-core = { package = "gaise", version = "5.15.0" }
-gaise-client = { version = "5.15.0", default-features = false, features = ["typesafe"] }
+gaise-core = { package = "gaise", version = "5.16.0" }
+gaise-client = { version = "5.16.0", default-features = false, features = ["typesafe"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
